@@ -78,15 +78,16 @@ def create_app():
         return User.query.get(int(user_id))
 
     # Создание БД и админа по умолчанию
+    # Схема БД управляется миграциями: flask db upgrade
     with app.app_context():
-        db.create_all()
+        from sqlalchemy import inspect
         from werkzeug.security import generate_password_hash
-        if not User.query.filter_by(username='admin').first():
-            hashed_password = generate_password_hash('secret123')
+        # Если таблиц ещё нет (чистая БД) — сначала выполните `flask db upgrade`
+        if inspect(db.engine).has_table('user') and not db.session.query(User.id).filter_by(username='admin').first():
             admin_user = User(
-                username='admin', 
-                email='admin@example.com', 
-                password_hash=hashed_password, 
+                username='admin',
+                email='admin@example.com',
+                password_hash=generate_password_hash('secret123'),
                 is_admin=True
             )
             db.session.add(admin_user)

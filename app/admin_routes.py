@@ -30,9 +30,8 @@ def dashboard():
 # --- Пользователи ---
 @admin_bp.route('/users')
 def users_list():
-    page = request.args.get('page', 1, type=int)
-    pagination = User.query.paginate(page=page, per_page=5, error_out=False)
-    return render_template('admin_users.html', users=pagination.items, pagination=pagination)
+    users = User.query.order_by(User.id).all()
+    return render_template('admin_users.html', users=users)
 
 @admin_bp.route('/users/new', methods=['GET', 'POST'])
 def user_create():
@@ -55,7 +54,8 @@ def user_create():
             return redirect(url_for('admin.user_create'))
         
         hashed_pw = generate_password_hash(password) if password else None
-        new_user = User(username=username, email=email, password_hash=hashed_pw, is_admin=is_admin)
+        new_user = User(username=username, email=email, password_hash=hashed_pw, is_admin=is_admin,
+                        phone_number=request.form.get('phone_number'))
         db.session.add(new_user)
         db.session.commit()
         flash(_('user_created'))
@@ -76,6 +76,7 @@ def user_edit(id):
             return redirect(url_for('admin.user_edit', id=id))
             
         user.email = email
+        user.phone_number = request.form.get('phone_number')
         user.is_admin = True if request.form.get('is_admin') == 'on' else False
         
         password = request.form.get('password')

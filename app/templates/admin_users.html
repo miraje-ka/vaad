@@ -19,6 +19,7 @@
                 <th class="px-6 py-3">ID</th>
                 <th class="px-6 py-3">{{ _('username') }}</th>
                 <th class="px-6 py-3">{{ _('email') }}</th>
+                <th class="px-6 py-3">{{ _('phone_number') }}</th>
                 <th class="px-6 py-3">{{ _('role') }}</th>
                 <th class="px-6 py-3 text-right">{{ _('actions') }}</th>
             </tr>
@@ -29,6 +30,7 @@
                 <td class="px-6 py-4 font-medium text-gray-900">{{ u.id }}</td>
                 <td class="px-6 py-4 font-semibold text-gray-800">{{ u.username }}</td>
                 <td class="px-6 py-4">{{ u.email or '—' }}</td>
+                <td class="px-6 py-4">{{ u.phone_number or '—' }}</td>
                 <td class="px-6 py-4">
                     {% if u.is_admin %}
                         <span class="bg-purple-100 text-purple-800 text-xs font-semibold px-2.5 py-0.5 rounded-sm">{{ _('role_admin') }}</span>
@@ -48,18 +50,5 @@
             {% endfor %}
         </tbody>
     </table>
-
-    <!-- Пагинация -->
-    <div class="flex justify-between items-center p-4 bg-white border-t border-gray-200">
-        <span class="text-sm text-gray-500">{{ _('page') }} <b>{{ pagination.page }}</b> {{ _('of') }} <b>{{ pagination.pages }}</b></span>
-        <div class="space-x-2">
-            {% if pagination.has_prev %}
-                <a href="{{ url_for('admin.users_list', page=pagination.prev_num) }}" class="px-3 py-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50">{{ _('back') }}</a>
-            {% endif %}
-            {% if pagination.has_next %}
-                <a href="{{ url_for('admin.users_list', page=pagination.next_num) }}" class="px-3 py-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50">{{ _('next') }}</a>
-            {% endif %}
-        </div>
-    </div>
 </div>
 {% endblock %}

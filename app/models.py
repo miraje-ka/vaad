@@ -20,6 +20,7 @@ class User(UserMixin, db.Model):
     email = db.Column(db.String(150), unique=True, nullable=False)
     password_hash = db.Column(db.String(200), nullable=True)
     is_admin = db.Column(db.Boolean, default=False)
+    phone_number = db.Column(db.String(50), nullable=True)
 
 class Apartment(db.Model):
     id = db.Column(db.Integer, primary_key=True)
