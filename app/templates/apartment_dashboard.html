@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ _('admin_apartments') }}</title>
+</head>
+<body>
+    <h2>{{ _('apartments_list') }}</h2>
+    <a href="{{ url_for('admin.dashboard') }}">{{ _('back_to_dashboard') }}</a> | 
+    <a href="{{ url_for('main.admin_apartment_create') }}">+ {{ _('add_apartment') }}</a>
+    <hr>
+
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        <p style="color: green;">{{ messages[0] }}</p>
+      {% endif %}
+    {% endwith %}
+
+    <table border="1" cellpadding="8" style="border-collapse: collapse; margin-top: 15px;">
+        <tr>
+            <th>ID</th>
+            <th>{{ _('number') }}</th>
+            <th>{{ _('area_m2') }}</th>
+            <th>{{ _('rented_q') }}</th>
+            <th>{{ _('owners') }}</th>
+            <th>{{ _('residents') }}</th>
+            <th>{{ _('actions') }}</th>
+        </tr>
+        {% for a in apartments %}
+        <tr>
+            <td>{{ a.id }}</td>
+            <td>{{ a.number }}</td>
+            <td>{{ a.area }}</td>
+            <td>{{ _('yes') if a.is_rented else _('no') }}</td>
+            <td>{{ a.owners }}</td>
+            <td>{{ a.residents }}</td>
+            <td>
+                <a href="{{ url_for('main.admin_apartment_edit', id=a.id) }}">{{ _('edit') }}</a> |
+                <form action="{{ url_for('main.admin_apartment_delete', id=a.id) }}" method="post" style="display:inline;" onsubmit="return confirm('{{ _('confirm_delete_apartment') }}');">
+                    <button type="submit" style="color: red; background: none; border: none; cursor: pointer; padding: 0;">{{ _('delete') }}</button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+</body>
+</html>

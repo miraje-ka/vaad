@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}{{ _('payment_requests') }}{% endblock %}
+
+{% block content %}
+<div class="flex justify-between items-center mb-6">
+    <div>
+        <h1 class="text-3xl font-extrabold text-gray-900">{{ _('payment_requests') }}</h1>
+        <p class="text-gray-500 mt-1">{{ _('payment_requests_desc') }}</p>
+    </div>
+    <a href="{{ url_for('admin.payment_request_create') }}" class="bg-blue-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-blue-700 transition">
+        + {{ _('create_request') }}
+    </a>
+</div>
+
+<div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+    <table class="w-full text-sm text-left text-gray-500">
+        <thead class="text-xs text-gray-700 uppercase bg-gray-50">
+            <tr>
+                <th class="px-6 py-3">{{ _('apartment') }}</th>
+                <th class="px-6 py-3">{{ _('purpose') }}</th>
+                <th class="px-6 py-3">{{ _('amount') }}</th>
+                <th class="px-6 py-3">{{ _('paid') }}</th>
+                <th class="px-6 py-3">{{ _('deadline') }}</th>
+                <th class="px-6 py-3">{{ _('status') }}</th>
+                <th class="px-6 py-3 text-right">{{ _('action') }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in requests %}
+            <tr class="bg-white border-b border-gray-100 hover:bg-gray-50">
+                <td class="px-6 py-4 font-bold text-gray-900">{{ _('apt_number').format(r.apartment.number) }}</td>
+                <td class="px-6 py-4">{{ r.category.name }}</td>
+                <td class="px-6 py-4 font-semibold text-gray-800">{{ r.amount }} {{ _('currency_nis') }}</td>
+                <td class="px-6 py-4 font-semibold text-gray-800">{{ r.amount_paid }} {{ _('currency_nis') }}</td>
+                <td class="px-6 py-4">{{ r.deadline }}</td>
+                <td class="px-6 py-4">
+                    {% if r.is_paid %}
+                        <span class="bg-green-100 text-green-800 text-xs font-semibold px-2.5 py-0.5 rounded-sm">{{ _('paid') }}</span>
+                    {% else %}
+                        <span class="bg-yellow-100 text-yellow-800 text-xs font-semibold px-2.5 py-0.5 rounded-sm">{{ _('pending') }}</span>
+                    {% endif %}
+                </td>
+                <td class="px-6 py-4 text-right">
+                    <a href="{{ url_for('admin.payment_pay', id=r.id) }}" class="text-white bg-green-600 hover:bg-green-700 font-medium rounded-lg text-xs px-3 py-1.5 transition">
+                        {{ _('record_payment') }}
+                    </a>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="6" class="px-6 py-4 text-center text-gray-400">{{ _('no_requests_yet') }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

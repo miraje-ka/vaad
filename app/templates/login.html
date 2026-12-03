@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}{{ _('login_title') }}{% endblock %}
+
+{% block content %}
+<div class="max-w-md mx-auto bg-white p-8 rounded-xl shadow-md border border-gray-100 mt-10">
+    <h2 class="text-2xl font-bold mb-6 text-center text-gray-800">{{ _('login_title') }}</h2>
+
+    <!-- Форма для администратора -->
+    <form method="post" class="space-y-4">
+        <h3 class="text-sm font-semibold text-gray-500 uppercase tracking-wider">{{ _('admin_login') }}</h3>
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">{{ _('username') }}</label>
+            <input type="text" name="username" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+        </div>
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">{{ _('password') }}</label>
+            <input type="password" name="password" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+        </div>
+        <button type="submit" class="w-full bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700 transition font-medium">{{ _('login_as_admin') }}</button>
+    </form>
+
+    <div class="relative flex py-5 items-center">
+        <div class="flex-grow border-t border-gray-200"></div>
+        <span class="flex-shrink mx-4 text-gray-400 text-sm">{{ _('or') }}</span>
+        <div class="flex-grow border-t border-gray-200"></div>
+    </div>
+
+    <!-- Кнопка Google OAuth -->
+    <div>
+        <a href="{{ url_for('auth.google_login') }}" class="w-full flex items-center justify-center gap-2 bg-white border border-gray-300 text-gray-700 py-2 px-4 rounded-lg hover:bg-gray-50 transition font-medium shadow-xs">
+            <svg class="w-5 h-5" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.19v3.15C3.17 21.32 7.23 24 12 24z"/><path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.19C.43 8.12 0 9.87 0 11.7c0 1.83.43 3.58 1.19 5.12l4.09-2.55z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.23 0 3.17 2.68 1.19 6.58l4.09 3.15c.95-2.83 3.6-4.98 6.72-4.98z"/></svg>
+            {{ _('login_with_google') }}
+        </a>
+    </div>
+</div>
+{% endblock %}

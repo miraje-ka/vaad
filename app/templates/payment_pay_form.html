@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}{{ _('payment_registration') }}{% endblock %}
+
+{% block content %}
+<div class="max-w-md mx-auto bg-white p-8 rounded-xl shadow-sm border border-gray-200 mt-6">
+    <h2 class="text-2xl font-bold mb-2 text-gray-800">{{ _('partial_payment_registration') }}</h2>
+    <p class="text-sm text-gray-500 mb-6">{{ _('request') }}: <b>{{ req.category.name }}</b> ({{ _('apt_number').format(req.apartment.number) }})</p>
+
+    <div class="mb-6 p-4 bg-gray-50 rounded-lg border border-gray-100 text-sm space-y-2">
+        <div class="flex justify-between py-1">
+            <span class="text-gray-500">{{ _('total_request_amount') }}</span>
+            <span class="font-bold text-gray-900">{{ req.amount }} {{ _('currency_nis') }}</span>
+        </div>
+        <div class="flex justify-between py-1">
+            <span class="text-gray-500">{{ _('remaining_balance') }}</span>
+            <span class="font-bold text-blue-600">{{ remaining_amount }} {{ _('currency_nis') }}</span>
+        </div>
+    </div>
+
+    <form method="post" class="space-y-4">
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">{{ _('payment_amount_nis') }}</label>
+            <input type="number" step="0.01" name="amount" value="{{ remaining_amount }}" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 font-bold text-gray-800" required>
+            <p class="text-xs text-gray-400 mt-1">{{ _('partial_payment_hint') }}</p>
+        </div>
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">{{ _('receipt_number') }} <span class="text-xs text-gray-400">({{ _('optional') }})</span></label>
+            <input type="text" name="receipt_number" placeholder="{{ _('receipt_number_example') }}" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+        </div>
+
+        <div class="flex items-center justify-between pt-4">
+            <a href="{{ url_for('admin.payments_list') }}" class="text-sm text-gray-600 hover:underline">{{ _('back') }}</a>
+            <button type="submit" class="bg-green-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-green-700 transition">{{ _('register_payment') }}</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

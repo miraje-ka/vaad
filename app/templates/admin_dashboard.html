@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}{{ _('admin_dashboard') }}{% endblock %}
+
+{% block content %}
+<div class="mb-8">
+    <h1 class="text-3xl font-extrabold text-gray-900">{{ _('admin_dashboard') }}</h1>
+    <p class="text-gray-500 mt-1">{{ _('admin_dashboard_desc') }}</p>
+</div>
+
+<!-- Сетка из блоков (виджетов) -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+    
+    <!-- Блок 1: Пользователи -->
+    <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="text-lg font-bold text-gray-800">{{ _('system_users') }}</h3>
+            <a href="{{ url_for('admin.users_list') }}" class="text-sm text-blue-600 hover:underline font-medium">{{ _('all_users') }}</a>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left text-gray-500">
+                <thead class="text-xs text-gray-700 uppercase bg-gray-50">
+                    <tr>
+                        <th class="px-4 py-3">{{ _('name') }}</th>
+                        <th class="px-4 py-3">{{ _('email') }}</th>
+                        <th class="px-4 py-3">{{ _('role') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for u in recent_users %}
+                    <tr class="bg-white border-b border-gray-100 hover:bg-gray-50">
+                        <td class="px-4 py-3 font-medium text-gray-900">{{ u.username }}</td>
+                        <td class="px-4 py-3">{{ u.email or '—' }}</td>
+                        <td class="px-4 py-3">
+                            {% if u.is_admin %}
+                                <span class="bg-purple-100 text-purple-800 text-xs font-semibold px-2.5 py-0.5 rounded-sm">{{ _('badge_admin') }}</span>
+                            {% else %}
+                                <span class="bg-blue-100 text-blue-800 text-xs font-semibold px-2.5 py-0.5 rounded-sm">{{ _('badge_user') }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Блок 2: Квартиры и жильцы -->
+    <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="text-lg font-bold text-gray-800">{{ _('apartments_and_residents') }}</h3>
+            <a href="{{ url_for('admin.apartments_list') }}" class="text-sm text-blue-600 hover:underline font-medium">{{ _('all_apartments') }}</a>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left text-gray-500">
+                <thead class="text-xs text-gray-700 uppercase bg-gray-50">
+                    <tr>
+                        <th class="px-4 py-3">{{ _('number') }}</th>
+                        <th class="px-4 py-3">{{ _('current_residents') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for a in apartments %}
+                    <tr class="bg-white border-b border-gray-100 hover:bg-gray-50">
+                        <td class="px-4 py-3 font-bold text-gray-900">{{ _('apt_number').format(a.number) }}</td>
+                        <td class="px-4 py-3">{{ a.residents | map(attribute='username') | join(', ') if a.residents else '—' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<!-- Блок 3: Платежи (на всю ширину или отдельной строкой) -->
+<div class="mt-6 bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+    <div class="flex justify-between items-center mb-4">
+        <h3 class="text-lg font-bold text-gray-800">{{ _('latest_payment_requests') }}</h3>
+        <a href="{{ url_for('admin.payments_list') }}" class="text-sm text-blue-600 hover:underline font-medium">{{ _('all_payments') }}</a>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left text-gray-500">
+            <thead class="text-xs text-gray-700 uppercase bg-gray-50">
+                <tr>
+                    <th class="px-4 py-3">{{ _('apartment') }}</th>
+                    <th class="px-4 py-3">{{ _('purpose') }}</th>
+                    <th class="px-4 py-3">{{ _('amount') }}</th>
+                    <th class="px-4 py-3">{{ _('deadline') }}</th>
+                    <th class="px-4 py-3">{{ _('status') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in recent_payments %}
+                <tr class="bg-white border-b border-gray-100 hover:bg-gray-50">
+                    <td class="px-4 py-3 font-bold text-gray-900">{{ _('apt_number').format(r.apartment.number) }}</td>
+                    <td class="px-4 py-3">{{ r.category.name }}</td>
+                    <td class="px-4 py-3 font-semibold text-gray-800">{{ r.amount }} {{ _('currency_nis') }}</td>
+                    <td class="px-4 py-3">{{ r.deadline }}</td>
+                    <td class="px-4 py-3">
+                        {% if r.is_paid %}
+                            <span class="bg-green-100 text-green-800 text-xs font-semibold px-2.5 py-0.5 rounded-sm">{{ _('paid') }}</span>
+                        {% else %}
+                            <span class="bg-red-100 text-red-800 text-xs font-semibold px-2.5 py-0.5 rounded-sm">{{ _('not_paid') }}</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="5" class="px-4 py-4 text-center text-gray-400">{{ _('no_payment_requests_yet') }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

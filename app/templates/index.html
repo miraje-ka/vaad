@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ _('home_page') }}{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto bg-white p-8 rounded-xl shadow-sm border border-gray-200 mt-10 text-center">
+    <h1 class="text-3xl font-bold text-gray-900 mb-4">{{ _('welcome_user').format(current_user.username) }}</h1>
+    <p class="text-gray-600 mb-6">
+        {{ _('your_role') }} 
+        <span class="font-semibold text-blue-600">
+            {{ _('role_admin') if current_user.is_admin else _('role_user') }}
+        </span>
+    </p>
+
+    {% if current_user.is_admin %}
+        <div class="p-4 bg-blue-50 border border-blue-200 rounded-lg inline-block">
+            <p class="text-sm text-blue-800 mb-2">{{ _('you_are_admin') }}</p>
+            <a href="{{ url_for('admin.dashboard') }}" class="inline-block bg-blue-600 text-white px-5 py-2 rounded-lg font-medium hover:bg-blue-700 transition">
+                {{ _('go_to_control_panel') }}
+            </a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

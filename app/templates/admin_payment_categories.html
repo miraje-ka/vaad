@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}{{ _('payment_categories') }}{% endblock %}
+
+{% block content %}
+<div class="max-w-xl mx-auto mt-6">
+    <div class="mb-6">
+        <h1 class="text-3xl font-extrabold text-gray-900">{{ _('payment_categories') }}</h1>
+        <p class="text-gray-500 mt-1">{{ _('categories_desc') }}</p>
+    </div>
+
+    <!-- Форма добавления -->
+    <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200 mb-6">
+        <form method="post" class="flex gap-4">
+            <input type="text" name="name" placeholder="{{ _('category_name_placeholder') }}" class="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm" required>
+            <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-blue-700 transition text-sm whitespace-nowrap">{{ _('add') }}</button>
+        </form>
+    </div>
+
+    <!-- Список категорий -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+        <table class="w-full text-sm text-left text-gray-500">
+            <thead class="text-xs text-gray-700 uppercase bg-gray-50">
+                <tr>
+                    <th class="px-6 py-3">{{ _('category_name') }}</th>
+                    <th class="px-6 py-3 text-right">{{ _('action') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for cat in categories %}
+                <tr class="bg-white border-b border-gray-100 hover:bg-gray-50">
+                    <td class="px-6 py-4 font-medium text-gray-900">{{ cat.name }}</td>
+                    <td class="px-6 py-4 text-right">
+                        <form action="{{ url_for('admin.payment_category_delete', id=cat.id) }}" method="post" class="inline" onsubmit="return confirm('{{ _('confirm_delete_category') }}');">
+                            <button type="submit" class="text-red-600 hover:text-red-800 font-medium text-xs">{{ _('delete') }}</button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="2" class="px-6 py-4 text-center text-gray-400">{{ _('no_categories_yet') }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    
+    <div class="mt-4">
+        <a href="{{ url_for('admin.payment_requests_list') }}" class="text-sm text-gray-600 hover:underline">{{ _('back_to_payment_requests') }}</a>
+    </div>
+</div>
+{% endblock %}

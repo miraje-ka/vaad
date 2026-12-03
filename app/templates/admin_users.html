@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}{{ _('manage_users') }}{% endblock %}
+
+{% block content %}
+<div class="flex justify-between items-center mb-6">
+    <div>
+        <h1 class="text-2xl font-bold text-gray-900">{{ _('system_users') }}</h1>
+        <p class="text-sm text-gray-500">{{ _('manage_accounts_desc') }}</p>
+    </div>
+    <a href="{{ url_for('admin.user_create') }}" class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 transition">
+        + {{ _('add_user') }}
+    </a>
+</div>
+
+<div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+    <table class="w-full text-sm text-left text-gray-500">
+        <thead class="text-xs text-gray-700 uppercase bg-gray-50 border-b border-gray-200">
+            <tr>
+                <th class="px-6 py-3">ID</th>
+                <th class="px-6 py-3">{{ _('username') }}</th>
+                <th class="px-6 py-3">{{ _('email') }}</th>
+                <th class="px-6 py-3">{{ _('role') }}</th>
+                <th class="px-6 py-3 text-right">{{ _('actions') }}</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-200">
+            {% for u in users %}
+            <tr class="hover:bg-gray-50 transition">
+                <td class="px-6 py-4 font-medium text-gray-900">{{ u.id }}</td>
+                <td class="px-6 py-4 font-semibold text-gray-800">{{ u.username }}</td>
+                <td class="px-6 py-4">{{ u.email or '—' }}</td>
+                <td class="px-6 py-4">
+                    {% if u.is_admin %}
+                        <span class="bg-purple-100 text-purple-800 text-xs font-semibold px-2.5 py-0.5 rounded-sm">{{ _('role_admin') }}</span>
+                    {% else %}
+                        <span class="bg-blue-100 text-blue-800 text-xs font-semibold px-2.5 py-0.5 rounded-sm">{{ _('role_user_plain') }}</span>
+                    {% endif %}
+                </td>
+                <td class="px-6 py-4 text-right space-x-2">
+                    <a href="{{ url_for('admin.user_edit', id=u.id) }}" class="text-blue-600 hover:underline font-medium">{{ _('edit') }}</a>
+                    {% if u.id != current_user.id %}
+                    <form action="{{ url_for('admin.user_delete', id=u.id) }}" method="post" class="inline" onsubmit="return confirm('{{ _('confirm_delete_user') }}');">
+                        <button type="submit" class="text-red-600 hover:underline font-medium bg-transparent border-none cursor-pointer">{{ _('delete') }}</button>
+                    </form>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <!-- Пагинация -->
+    <div class="flex justify-between items-center p-4 bg-white border-t border-gray-200">
+        <span class="text-sm text-gray-500">{{ _('page') }} <b>{{ pagination.page }}</b> {{ _('of') }} <b>{{ pagination.pages }}</b></span>
+        <div class="space-x-2">
+            {% if pagination.has_prev %}
+                <a href="{{ url_for('admin.users_list', page=pagination.prev_num) }}" class="px-3 py-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50">{{ _('back') }}</a>
+            {% endif %}
+            {% if pagination.has_next %}
+                <a href="{{ url_for('admin.users_list', page=pagination.next_num) }}" class="px-3 py-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50">{{ _('next') }}</a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

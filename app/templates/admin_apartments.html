@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}{{ _('admin_apartments') }}{% endblock %}
+
+{% block content %}
+<div class="flex justify-between items-center mb-6">
+    <div>
+        <h1 class="text-2xl font-bold text-gray-900">{{ _('apartments_residents') }}</h1>
+        <p class="text-sm text-gray-500">{{ _('apartments_desc') }}</p>
+    </div>
+    <a href="{{ url_for('admin.apartment_create') }}" class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 transition">
+        + {{ _('add_apartment') }}
+    </a>
+</div>
+
+<div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+    <table class="w-full text-sm text-left text-gray-500">
+        <thead class="text-xs text-gray-700 uppercase bg-gray-50 border-b border-gray-200">
+            <tr>
+                <th class="px-6 py-3">{{ _('number') }}</th>
+                <th class="px-6 py-3">{{ _('area') }}</th>
+                <th class="px-6 py-3">{{ _('rental') }}</th>
+                <th class="px-6 py-3">{{ _('owners') }}</th>
+                <th class="px-6 py-3">{{ _('residents') }}</th>
+                <th class="px-6 py-3 text-right">{{ _('actions') }}</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-200">
+            {% for a in apartments %}
+            <tr class="hover:bg-gray-50 transition">
+                <td class="px-6 py-4 font-bold text-gray-900">{{ _('apt_number').format(a.number) }}</td>
+                <td class="px-6 py-4">{{ a.area }} {{ _('unit_sqm') }}</td>
+                <td class="px-6 py-4">
+                    {% if a.is_rented %}
+                        <span class="bg-amber-100 text-amber-800 text-xs font-semibold px-2.5 py-0.5 rounded-sm">{{ _('rented') }}</span>
+                    {% else %}
+                        <span class="bg-green-100 text-green-800 text-xs font-semibold px-2.5 py-0.5 rounded-sm">{{ _('owner_occupied') }}</span>
+                    {% endif %}
+                </td>
+                <td class="px-6 py-4">{{ a.owners | map(attribute='username') | join(', ') if a.owners else '—' }}</td>
+                <td class="px-6 py-4">{{ a.residents | map(attribute='username') | join(', ') if a.residents else '—' }}</td>
+                <td class="px-6 py-4 text-right space-x-2">
+                    <a href="{{ url_for('admin.apartment_edit', id=a.id) }}" class="text-blue-600 hover:underline font-medium">{{ _('edit') }}</a>
+                    <form action="{{ url_for('admin.apartment_delete', id=a.id) }}" method="post" class="inline" onsubmit="return confirm('{{ _('confirm_delete_apartment') }}');">
+                        <button type="submit" class="text-red-600 hover:underline font-medium bg-transparent border-none cursor-pointer">{{ _('delete') }}</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
