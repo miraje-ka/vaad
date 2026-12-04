@@ -1,0 +1,10 @@
+{# Кликабельный заголовок колонки: sort_th(endpoint, key, label, sort, dir) #}
+{% macro sort_th(endpoint, key, label, sort, dir) %}
+{% set next_dir = 'desc' if (sort == key and dir == 'asc') else 'asc' %}
+<th class="px-6 py-3">
+    <a href="{{ url_for(endpoint, sort=key, dir=next_dir) }}" class="inline-flex items-center gap-1 hover:text-blue-600">
+        {{ label }}
+        {% if sort == key %}<span>{{ '▲' if dir == 'asc' else '▼' }}</span>{% endif %}
+    </a>
+</th>
+{% endmacro %}

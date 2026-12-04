@@ -38,10 +38,16 @@ class Apartment(db.Model):
 class Payment(db.Model):
     __tablename__ = 'payment'
     id = db.Column(db.Integer, primary_key=True)
-    payment_request_id = db.Column(db.Integer, db.ForeignKey('payment_request.id'), nullable=False)
+    # Запрос может быть удалён — платёж при этом остаётся привязанным к квартире
+    payment_request_id = db.Column(db.Integer, db.ForeignKey('payment_request.id'), nullable=True)
+    apartment_id = db.Column(db.Integer, db.ForeignKey('apartment.id'), nullable=False)
+    category_id = db.Column(db.Integer, db.ForeignKey('payment_category.id'), nullable=True)
     amount = db.Column(db.Float, nullable=False)
     date = db.Column(db.Date, nullable=False, default=date.today)
     receipt_number = db.Column(db.String(100), nullable=True)         # Номер квитанции
+
+    apartment = db.relationship('Apartment', backref=db.backref('payments', lazy=True))
+    category = db.relationship('PaymentCategory', backref=db.backref('payments', lazy=True))
 
 class PaymentRequest(db.Model):
     
@@ -56,7 +62,7 @@ class PaymentRequest(db.Model):
         'Payment', 
         backref='request', 
         lazy=True, 
-        cascade="all, delete-orphan",
+        cascade="save-update, merge",  # при удалении запроса платежи сохраняются (payment_request_id -> NULL)
         foreign_keys='Payment.payment_request_id'
     )
 

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_sort.html" import sort_th %}
 {% block title %}{{ _('manage_users') }}{% endblock %}
 
 {% block content %}
@@ -17,8 +18,8 @@
         <thead class="text-xs text-gray-700 uppercase bg-gray-50 border-b border-gray-200">
             <tr>
                 <th class="px-6 py-3">ID</th>
-                <th class="px-6 py-3">{{ _('username') }}</th>
-                <th class="px-6 py-3">{{ _('email') }}</th>
+                {{ sort_th('admin.users_list', 'username', _('username'), sort, dir) }}
+                {{ sort_th('admin.users_list', 'email', _('email'), sort, dir) }}
                 <th class="px-6 py-3">{{ _('phone_number') }}</th>
                 <th class="px-6 py-3">{{ _('role') }}</th>
                 <th class="px-6 py-3 text-right">{{ _('actions') }}</th>

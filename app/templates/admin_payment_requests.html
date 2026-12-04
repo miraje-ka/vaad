@@ -7,9 +7,14 @@
         <h1 class="text-3xl font-extrabold text-gray-900">{{ _('payment_requests') }}</h1>
         <p class="text-gray-500 mt-1">{{ _('payment_requests_desc') }}</p>
     </div>
-    <a href="{{ url_for('admin.payment_request_create') }}" class="bg-blue-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-blue-700 transition">
-        + {{ _('create_request') }}
-    </a>
+    <div class="flex gap-2">
+        <a href="{{ url_for('admin.payment_request_bulk_create') }}" class="bg-white text-blue-600 border border-blue-600 px-4 py-2 rounded-lg font-medium hover:bg-blue-50 transition">
+            + {{ _('bulk_payment_request') }}
+        </a>
+        <a href="{{ url_for('admin.payment_request_create') }}" class="bg-blue-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-blue-700 transition">
+            + {{ _('create_request') }}
+        </a>
+    </div>
 </div>
 
 <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
@@ -40,15 +45,19 @@
                         <span class="bg-yellow-100 text-yellow-800 text-xs font-semibold px-2.5 py-0.5 rounded-sm">{{ _('pending') }}</span>
                     {% endif %}
                 </td>
-                <td class="px-6 py-4 text-right">
+                <td class="px-6 py-4 text-right space-x-2 whitespace-nowrap">
                     <a href="{{ url_for('admin.payment_pay', id=r.id) }}" class="text-white bg-green-600 hover:bg-green-700 font-medium rounded-lg text-xs px-3 py-1.5 transition">
                         {{ _('record_payment') }}
                     </a>
+                    <a href="{{ url_for('admin.payment_request_edit', id=r.id) }}" class="text-blue-600 hover:underline font-medium">{{ _('edit') }}</a>
+                    <form action="{{ url_for('admin.payment_request_delete', id=r.id) }}" method="post" class="inline" onsubmit="return confirm('{{ _('confirm_delete_payment_request') }}');">
+                        <button type="submit" class="text-red-600 hover:underline font-medium bg-transparent border-none cursor-pointer">{{ _('delete') }}</button>
+                    </form>
                 </td>
             </tr>
             {% else %}
             <tr>
-                <td colspan="6" class="px-6 py-4 text-center text-gray-400">{{ _('no_requests_yet') }}</td>
+                <td colspan="7" class="px-6 py-4 text-center text-gray-400">{{ _('no_requests_yet') }}</td>
             </tr>
             {% endfor %}
         </tbody>

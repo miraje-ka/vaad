@@ -43,13 +43,13 @@ def generate_receipt_for_payment(payment):
     msd = str(payment.id)
     date_val = payment.date.strftime('%d.%m.%Y') if payment.date else datetime.now().strftime('%d.%m.%Y')
     amount = str(payment.amount)
-    appt = str(payment.request.apartment.number) if payment.request and payment.request.apartment else "—"
+    appt = str(payment.apartment.number) if payment.apartment else "—"
     
     # Имя плательщика (берем жильца или владельца квартиры, либо «מושכר» / фамилию)
-    residents = payment.request.apartment.residents if payment.request and payment.request.apartment else []
+    residents = payment.apartment.residents if payment.apartment else []
     last_name = residents[0].username if residents else _hebrew('receipt_default_payer') # дефолт или фамилия
     
-    period = payment.request.category.name if payment.request and payment.request.category else _hebrew('receipt_default_period')
+    period = payment.category.name if payment.category else _hebrew('receipt_default_period')
     method = _hebrew('receipt_payment_method')
     receipt_num = payment.receipt_number or f"REC-{payment.id}"
 

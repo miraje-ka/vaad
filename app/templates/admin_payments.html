@@ -23,8 +23,8 @@
             {% for p in payments %}
             <tr class="bg-white border-b border-gray-100 hover:bg-gray-50">
                 <td class="px-6 py-4 text-gray-600">{{ p.date }}</td>
-                <td class="px-6 py-4 font-bold text-gray-900">{{ _('apt_number').format(p.request.apartment.number) }}</td>
-                <td class="px-6 py-4">{{ p.request.category.name }}</td>
+                <td class="px-6 py-4 font-bold text-gray-900">{{ _('apt_number').format(p.apartment.number) if p.apartment else '—' }}</td>
+                <td class="px-6 py-4">{{ p.category.name if p.category else '—' }}</td>
                 <td class="px-6 py-4 font-semibold text-green-600">+{{ p.amount }} {{ _('currency_nis') }}</td>
                 <td class="px-6 py-4 font-mono text-xs text-gray-700">{{ p.receipt_number or '—' }}</td>
                 <td class="px-6 py-4 text-right">

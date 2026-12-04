@@ -1,3 +1,4 @@
+from sqlalchemy import func
 from flask import Blueprint, render_template, request, redirect, url_for, flash, send_file
 from flask_login import login_required, current_user
 from werkzeug.security import generate_password_hash
@@ -30,8 +31,14 @@ def dashboard():
 # --- Пользователи ---
 @admin_bp.route('/users')
 def users_list():
-    users = User.query.order_by(User.id).all()
-    return render_template('admin_users.html', users=users)
+    sort = request.args.get('sort', 'id')
+    direction = 'desc' if request.args.get('dir') == 'desc' else 'asc'
+    columns = {'id': User.id, 'username': func.lower(User.username), 'email': func.lower(User.email)}
+    col = columns.get(sort, User.id)
+    if sort not in columns:
+        sort = 'id'
+    users = User.query.order_by(col.desc() if direction == 'desc' else col.asc()).all()
+    return render_template('admin_users.html', users=users, sort=sort, dir=direction)
 
 @admin_bp.route('/users/new', methods=['GET', 'POST'])
 def user_create():
@@ -105,8 +112,23 @@ def user_delete(id):
 @admin_bp.route('/apartments')
 @login_required
 def apartments_list():
-    apartments = Apartment.query.order_by(Apartment.number.asc()).all()
-    return render_template('admin_apartments.html', apartments=apartments)
+    sort = request.args.get('sort', 'number')
+    direction = 'desc' if request.args.get('dir') == 'desc' else 'asc'
+
+    def number_key(a):
+        # Числовые номера сортируются по значению (2 < 10), остальные — как текст после них
+        n = (a.number or '').strip()
+        return (0, int(n), '') if n.isdigit() else (1, 0, n.lower())
+
+    keys = {
+        'number': number_key,
+        'area': lambda a: a.area or 0,
+        'owners': lambda a: (not a.owners, ', '.join(sorted(o.username.lower() for o in a.owners))),
+    }
+    if sort not in keys:
+        sort = 'number'
+    apartments = sorted(Apartment.query.all(), key=keys[sort], reverse=(direction == 'desc'))
+    return render_template('admin_apartments.html', apartments=apartments, sort=sort, dir=direction)
 
 @admin_bp.route('/apartments/new', methods=['GET', 'POST'])
 def apartment_create():
@@ -197,13 +219,92 @@ def payment_request_create():
             deadline=deadline
         )
         db.session.add(req)
+
+        # Привязываем выбранные «осиротевшие» платежи этой же квартиры
+        attach_ids = request.form.getlist('attach_payment_ids', type=int)
+        if attach_ids:
+            orphans = Payment.query.filter(
+                Payment.id.in_(attach_ids),
+                Payment.payment_request_id.is_(None),
+                Payment.apartment_id == int(apartment_id),
+            ).all()
+            for p in orphans:
+                p.request = req
+                p.category_id = req.category_id
+            db.session.flush()
+            req.is_paid = req.amount_paid >= req.amount
+
         db.session.commit()
         flash(_('payment_request_created'))
         return redirect(url_for('admin.payment_requests_list'))
         
     apartments = Apartment.query.order_by(Apartment.number.asc()).all()
     categories = PaymentCategory.query.all()
-    return render_template('payment_request_form.html', apartments=apartments, categories=categories)
+    orphan_payments = Payment.query.filter(Payment.payment_request_id.is_(None)).order_by(Payment.date).all()
+    return render_template('payment_request_form.html', apartments=apartments, categories=categories,
+                           orphan_payments=orphan_payments)
+
+@admin_bp.route('/payment-requests/bulk', methods=['GET', 'POST'])
+def payment_request_bulk_create():
+    apartments = Apartment.query.all()
+    categories = PaymentCategory.query.all()
+    if request.method == 'POST':
+        try:
+            amount = float(request.form.get('amount'))
+            category_id = int(request.form.get('category_id'))
+            deadline = datetime.strptime(request.form.get('deadline'), '%Y-%m-%d').date()
+        except (ValueError, TypeError):
+            flash(_('invalid_amount'), "error")
+            return redirect(url_for('admin.payment_request_bulk_create'))
+        if amount <= 0:
+            flash(_('amount_must_be_positive'), "error")
+            return redirect(url_for('admin.payment_request_bulk_create'))
+        if not apartments:
+            flash(_('no_apartments_for_bulk'), "error")
+            return redirect(url_for('admin.payment_request_bulk_create'))
+
+        PaymentCategory.query.get_or_404(category_id)
+        for apt in apartments:
+            db.session.add(PaymentRequest(apartment_id=apt.id, category_id=category_id,
+                                          amount=amount, deadline=deadline))
+        db.session.commit()
+        flash(_('bulk_requests_created').format(len(apartments)), "success")
+        return redirect(url_for('admin.payment_requests_list'))
+
+    return render_template('payment_request_bulk_form.html', categories=categories, apartments_count=len(apartments))
+
+@admin_bp.route('/payment-requests/edit/<int:id>', methods=['GET', 'POST'])
+def payment_request_edit(id):
+    req = PaymentRequest.query.get_or_404(id)
+    if request.method == 'POST':
+        try:
+            amount = float(request.form.get('amount', 0))
+        except (ValueError, TypeError):
+            flash(_('invalid_amount'), "error")
+            return redirect(url_for('admin.payment_request_edit', id=id))
+        if amount <= 0:
+            flash(_('amount_must_be_positive'), "error")
+            return redirect(url_for('admin.payment_request_edit', id=id))
+
+        deadline_str = request.form.get('deadline')
+        req.apartment_id = request.form.get('apartment_id', type=int)
+        req.category_id = request.form.get('category_id', type=int)
+        req.amount = amount
+        if deadline_str:
+            req.deadline = datetime.strptime(deadline_str, '%Y-%m-%d').date()
+        # Сумма могла измениться — пересчитываем статус «оплачено»
+        req.is_paid = req.amount_paid >= req.amount
+        # Платежи следуют за запросом, если его перепривязали к другой квартире/категории
+        for p in req.payments:
+            p.apartment_id = req.apartment_id
+            p.category_id = req.category_id
+        db.session.commit()
+        flash(_('payment_request_updated'))
+        return redirect(url_for('admin.payment_requests_list'))
+
+    apartments = Apartment.query.order_by(Apartment.number.asc()).all()
+    categories = PaymentCategory.query.all()
+    return render_template('payment_request_form.html', req=req, apartments=apartments, categories=categories)
 
 @admin_bp.route('/payments/pay/<int:id>', methods=['GET', 'POST'])
 @login_required
@@ -234,6 +335,8 @@ def payment_pay(id):
         # Создаем фактическую транзакцию платежа
         new_payment = Payment(
             payment_request_id=req.id,
+            apartment_id=req.apartment_id,
+            category_id=req.category_id,
             amount=paid_amount,
             receipt_number=receipt_number
         )
@@ -257,7 +360,7 @@ def payment_request_delete(id):
     db.session.delete(req)
     db.session.commit()
     flash(_('payment_request_deleted'))
-    return redirect(url_for('admin.payments_list'))
+    return redirect(url_for('admin.payment_requests_list'))
 
 # 1. Список и создание категорий на одной странице (очень удобно)
 @admin_bp.route('/payment-categories', methods=['GET', 'POST'])

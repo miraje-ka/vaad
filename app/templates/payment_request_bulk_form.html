@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}{{ _('bulk_payment_request') }}{% endblock %}
+
+{% block content %}
+<div class="max-w-md mx-auto bg-white p-8 rounded-xl shadow-sm border border-gray-200 mt-6">
+    <h2 class="text-2xl font-bold mb-2 text-gray-800">{{ _('bulk_payment_request') }}</h2>
+    <p class="text-sm text-gray-500 mb-6">{{ _('bulk_payment_request_desc').format(apartments_count) }}</p>
+
+    <form method="post" class="space-y-4" onsubmit="return confirm('{{ _('confirm_bulk_create').format(apartments_count) }}');">
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">{{ _('purpose_category') }}</label>
+            <select name="category_id" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm" required>
+                <option value="" disabled selected>{{ _('select_category') }}</option>
+                {% for cat in categories %}
+                    <option value="{{ cat.id }}">{{ cat.name }}</option>
+                {% endfor %}
+            </select>
+            <p class="text-xs text-gray-400 mt-1">
+                {{ _('no_category_question') }} <a href="{{ url_for('admin.payment_categories') }}" class="text-blue-600 hover:underline" target="_blank">{{ _('add_new') }}</a>
+            </p>
+        </div>
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">{{ _('amount_nis') }} ({{ _('per_apartment') }})</label>
+            <input type="number" step="0.01" min="0.01" name="amount" placeholder="0.00" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" required>
+        </div>
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">{{ _('payment_deadline') }}</label>
+            <input type="date" name="deadline" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" required>
+        </div>
+
+        <div class="flex items-center justify-between pt-4">
+            <a href="{{ url_for('admin.payment_requests_list') }}" class="text-sm text-gray-600 hover:underline">{{ _('back') }}</a>
+            <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-blue-700 transition">{{ _('create_requests_for_all') }}</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

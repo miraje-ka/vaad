@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_sort.html" import sort_th %}
 {% block title %}{{ _('admin_apartments') }}{% endblock %}
 
 {% block content %}
@@ -16,10 +17,10 @@
     <table class="w-full text-sm text-left text-gray-500">
         <thead class="text-xs text-gray-700 uppercase bg-gray-50 border-b border-gray-200">
             <tr>
-                <th class="px-6 py-3">{{ _('number') }}</th>
-                <th class="px-6 py-3">{{ _('area') }}</th>
+                {{ sort_th('admin.apartments_list', 'number', _('number'), sort, dir) }}
+                {{ sort_th('admin.apartments_list', 'area', _('area'), sort, dir) }}
                 <th class="px-6 py-3">{{ _('rental') }}</th>
-                <th class="px-6 py-3">{{ _('owners') }}</th>
+                {{ sort_th('admin.apartments_list', 'owners', _('owners'), sort, dir) }}
                 <th class="px-6 py-3">{{ _('residents') }}</th>
                 <th class="px-6 py-3 text-right">{{ _('actions') }}</th>
             </tr>
