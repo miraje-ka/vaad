@@ -17,11 +17,22 @@
     </div>
 </div>
 
+<div class="flex items-center gap-2 mb-3">
+    <label for="apt-filter" class="text-sm font-medium text-gray-700">{{ _('apartment') }}:</label>
+    <select id="apt-filter" class="px-3 py-1.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500">
+        <option value="">{{ _('all_apartments') }}</option>
+    </select>
+</div>
+
 <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
     <table class="w-full text-sm text-left text-gray-500">
         <thead class="text-xs text-gray-700 uppercase bg-gray-50">
             <tr>
-                <th class="px-6 py-3">{{ _('apartment') }}</th>
+                <th class="px-6 py-3">
+                    <button type="button" id="apt-sort" class="inline-flex items-center gap-1 uppercase hover:text-blue-600 cursor-pointer bg-transparent border-none p-0 font-[inherit]">
+                        {{ _('apartment') }} <span id="apt-sort-arrow"></span>
+                    </button>
+                </th>
                 <th class="px-6 py-3">{{ _('purpose') }}</th>
                 <th class="px-6 py-3">{{ _('amount') }}</th>
                 <th class="px-6 py-3">{{ _('paid') }}</th>
@@ -30,9 +41,9 @@
                 <th class="px-6 py-3 text-right">{{ _('action') }}</th>
             </tr>
         </thead>
-        <tbody>
+        <tbody id="requests-body">
             {% for r in requests %}
-            <tr class="bg-white border-b border-gray-100 hover:bg-gray-50">
+            <tr class="bg-white border-b border-gray-100 hover:bg-gray-50" data-apt="{{ r.apartment.number }}">
                 <td class="px-6 py-4 font-bold text-gray-900">{{ _('apt_number').format(r.apartment.number) }}</td>
                 <td class="px-6 py-4">{{ r.category.name }}</td>
                 <td class="px-6 py-4 font-semibold text-gray-800">{{ r.amount }} {{ _('currency_nis') }}</td>
@@ -63,4 +74,48 @@
         </tbody>
     </table>
 </div>
+
+<script>
+(function () {
+    var body = document.getElementById('requests-body');
+    var rows = Array.prototype.slice.call(body.querySelectorAll('tr[data-apt]'));
+    var filter = document.getElementById('apt-filter');
+    var sortBtn = document.getElementById('apt-sort');
+    var arrow = document.getElementById('apt-sort-arrow');
+    var dir = 0; // 0 — исходный порядок, 1 — по возрастанию, -1 — по убыванию
+    var original = rows.slice();
+
+    // Числовые номера сравниваются как числа (2 < 10), остальные — как текст после них
+    function cmp(a, b) {
+        var x = a.dataset.apt.trim(), y = b.dataset.apt.trim();
+        var xn = /^\d+$/.test(x), yn = /^\d+$/.test(y);
+        if (xn && yn) return parseInt(x, 10) - parseInt(y, 10);
+        if (xn !== yn) return xn ? -1 : 1;
+        return x.localeCompare(y, undefined, { sensitivity: 'base' });
+    }
+
+    // Заполняем список фильтра уникальными номерами квартир
+    var seen = {};
+    rows.slice().sort(cmp).forEach(function (r) {
+        var n = r.dataset.apt;
+        if (seen[n]) return;
+        seen[n] = true;
+        var o = document.createElement('option');
+        o.value = n; o.textContent = n;
+        filter.appendChild(o);
+    });
+
+    function render() {
+        var list = dir === 0 ? original.slice() : original.slice().sort(function (a, b) { return dir * cmp(a, b); });
+        list.forEach(function (r) {
+            r.classList.toggle('hidden', filter.value !== '' && r.dataset.apt !== filter.value);
+            body.appendChild(r);
+        });
+        arrow.textContent = dir === 1 ? '▲' : dir === -1 ? '▼' : '';
+    }
+
+    filter.addEventListener('change', render);
+    sortBtn.addEventListener('click', function () { dir = dir === 1 ? -1 : 1; render(); });
+})();
+</script>
 {% endblock %}
