@@ -18,6 +18,68 @@ def _next_url(default_endpoint):
         return nxt
     return url_for(default_endpoint)
 
+def _link_group(*payments):
+    """Объединить части одного платежа в группу (общая квитанция)."""
+    db.session.flush()
+    gid = next((p.group_id for p in payments if p.group_id), None) or payments[0].id
+    for p in payments:
+        p.group_id = gid
+
+def _free_payments(apartment_id):
+    """Свободные платежи квартиры (не привязаны к запросу), старые первыми."""
+    return Payment.query.filter(Payment.apartment_id == apartment_id,
+                                Payment.payment_request_id.is_(None)) \
+                        .order_by(Payment.date, Payment.id).all()
+
+def _apply_free_balance(req, payments=None):
+    """Зачесть свободные платежи квартиры в запрос (не больше остатка по запросу).
+    Если платёж больше нужной суммы, он делится: часть уходит в запрос, остаток остаётся свободным.
+    Возвращает зачтённую сумму."""
+    need = round(req.amount - req.amount_paid, 2)
+    applied = 0.0
+    if payments is None:
+        payments = _free_payments(req.apartment_id)
+    for p in payments:
+        if need <= 0:
+            break
+        take = round(min(p.amount, need), 2)
+        if take >= p.amount:
+            p.request = req
+            p.category_id = req.category_id
+        else:
+            piece = Payment(request=req, apartment_id=p.apartment_id, category_id=req.category_id,
+                            amount=take, date=p.date, receipt_number=p.receipt_number)
+            db.session.add(piece)
+            p.amount = round(p.amount - take, 2)
+            _link_group(p, piece)
+        need = round(need - take, 2)
+        applied = round(applied + take, 2)
+    db.session.flush()
+    _refresh_paid(req)
+    return applied
+
+def _spill_excess(req):
+    """Если по запросу оплачено больше, чем нужно, излишек переводится в свободный баланс квартиры.
+    Возвращает сумму излишка."""
+    excess = round(req.amount_paid - req.amount, 2)
+    moved = max(excess, 0.0)
+    for p in sorted(req.payments, key=lambda x: (x.date, x.id), reverse=True):
+        if excess <= 0:
+            break
+        cut = round(min(p.amount, excess), 2)
+        if cut >= p.amount:
+            p.request = None
+            p.category_id = None
+        else:
+            piece = Payment(request=None, apartment_id=p.apartment_id, category_id=None,
+                            amount=cut, date=p.date, receipt_number=p.receipt_number)
+            db.session.add(piece)
+            p.amount = round(p.amount - cut, 2)
+            _link_group(p, piece)
+        excess = round(excess - cut, 2)
+    db.session.flush()
+    return moved
+
 def _refresh_paid(req):
     """Пересчитать флаг «оплачено» у запроса после изменения/удаления платежей."""
     if req is not None:
@@ -248,11 +310,8 @@ def payment_request_create():
                 Payment.payment_request_id.is_(None),
                 Payment.apartment_id == int(apartment_id),
             ).all()
-            for p in orphans:
-                p.request = req
-                p.category_id = req.category_id
             db.session.flush()
-            req.is_paid = req.amount_paid >= req.amount
+            _apply_free_balance(req, orphans)  # излишек остаётся свободным балансом квартиры
 
         db.session.commit()
         flash(_('payment_request_created'))
@@ -313,13 +372,17 @@ def payment_request_edit(id):
         if deadline_str:
             req.deadline = datetime.strptime(deadline_str, '%Y-%m-%d').date()
         # Сумма могла измениться — пересчитываем статус «оплачено»
-        req.is_paid = req.amount_paid >= req.amount
         # Платежи следуют за запросом, если его перепривязали к другой квартире/категории
         for p in req.payments:
             p.apartment_id = req.apartment_id
             p.category_id = req.category_id
+        db.session.flush()
+        moved = _spill_excess(req)
+        _refresh_paid(req)
         db.session.commit()
         flash(_('payment_request_updated'))
+        if moved > 0:
+            flash(_('excess_moved_to_balance').format(moved), "success")
         return redirect(_next_url('admin.payment_requests_list'))
 
     apartments = Apartment.query.order_by(Apartment.number.asc()).all()
@@ -354,29 +417,44 @@ def payment_pay(id):
             flash(_('amount_must_be_positive'), "error")
             return redirect(url_for('admin.payment_pay', id=id, next=request.args.get('next')))
 
-        # Создаем фактическую транзакцию платежа
-        new_payment = Payment(
-            payment_request_id=req.id,
-            apartment_id=req.apartment_id,
-            category_id=req.category_id,
-            amount=paid_amount,
-            date=payment_date,
-            receipt_number=receipt_number
-        )
-        db.session.add(new_payment)
+        # Часть платежа в пределах остатка идёт на этот запрос, излишек — в свободный баланс квартиры
+        remaining = max(round(req.amount - req.amount_paid, 2), 0.0)
+        applied = round(min(paid_amount, remaining), 2)
+        extra = round(paid_amount - applied, 2)
+        pieces = []
+        if applied > 0:
+            pieces.append(Payment(request=req, apartment_id=req.apartment_id, category_id=req.category_id,
+                                  amount=applied, date=payment_date, receipt_number=receipt_number))
+        if extra > 0:
+            pieces.append(Payment(request=None, apartment_id=req.apartment_id, category_id=None,
+                                  amount=extra, date=payment_date, receipt_number=receipt_number))
+        db.session.add_all(pieces)
+        if len(pieces) > 1:
+            _link_group(*pieces)  # одна квитанция на весь платёж
+        db.session.flush()
+        _refresh_paid(req)
         db.session.commit()
 
-        # Проверяем, покрыл ли этот (и прошлые) платежи общую сумму запроса
-        current_total_paid = sum(p.amount for p in req.payments)
-        if current_total_paid >= req.amount:
-            req.is_paid = True
-            db.session.commit()
-
-        flash(_('payment_registered').format(paid_amount), "success")
+        if extra > 0:
+            flash(_('payment_registered_with_balance').format(applied, extra), "success")
+        else:
+            flash(_('payment_registered').format(paid_amount), "success")
         return redirect(_next_url('admin.payments_list'))
 
     return render_template('payment_pay_form.html', req=req, remaining_amount=remaining_amount,
                            today=datetime.today().date())
+
+@admin_bp.route('/payment-requests/<int:id>/apply-balance', methods=['POST'])
+@login_required
+def payment_request_apply_balance(id):
+    req = PaymentRequest.query.get_or_404(id)
+    applied = _apply_free_balance(req)
+    db.session.commit()
+    if applied > 0:
+        flash(_('balance_applied').format(applied), "success")
+    else:
+        flash(_('nothing_to_apply'), "error")
+    return redirect(_next_url('admin.payment_requests_list'))
 
 @admin_bp.route('/payments/delete/<int:id>', methods=['POST'])
 def payment_request_delete(id):
@@ -405,9 +483,15 @@ def payment_edit(id):
         payment.amount = amount
         payment.date = payment_date
         payment.receipt_number = request.form.get('receipt_number') or None
-        _refresh_paid(payment.request)
+        moved = 0.0
+        if payment.request is not None:
+            db.session.flush()
+            moved = _spill_excess(payment.request)
+            _refresh_paid(payment.request)
         db.session.commit()
         flash(_('payment_updated'))
+        if moved > 0:
+            flash(_('excess_moved_to_balance').format(moved), "success")
         return redirect(_next_url('admin.payments_list'))
 
     return render_template('payment_edit_form.html', payment=payment)
@@ -455,31 +539,32 @@ def payment_category_delete(id):
 
 @admin_bp.route('/payments/generate-receipt/<int:id>')
 def generate_receipt(id):
-        
     payment = Payment.query.get_or_404(id)
 
     BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     OUTPUT_DIR = os.path.join(BASE_DIR, 'Receipts')
 
     try:
-        # Проверяем, есть ли уже сохраненный номер и существует ли файл на диске
-        # (Ищем файл, в названии которого есть номер квитанции или ID платежа)
-        if payment.receipt_number:
-            # Пытаемся найти существующий подписанный или обычный файл
-            existing_files = [f for f in os.listdir(OUTPUT_DIR) if f.endswith('.pdf') and str(payment.id) in f or (payment.receipt_number in f)]
-            if existing_files:
-                pdf_path = os.path.join(OUTPUT_DIR, existing_files[0])
-                return send_file(pdf_path, as_attachment=True)
+        # Части одного платежа (разделённого между запросами и балансом) — одна квитанция
+        if payment.group_id:
+            group = Payment.query.filter_by(group_id=payment.group_id).order_by(Payment.id).all()
+        else:
+            group = [payment]
 
-        # Если квитанции еще нет — генерируем её с нуля
-        pdf_path, receipt_num = generate_receipt_for_payment(payment)
-        
-        # Сохраняем номер квитанции в базу данных!
-        payment.receipt_number = receipt_num
+        receipt_num = next((p.receipt_number for p in group if p.receipt_number), None) or f"REC-{group[0].id}"
+        appt = str(payment.apartment.number) if payment.apartment else "—"
+        existing = os.path.join(OUTPUT_DIR, f"Kabala_{receipt_num}_{appt}.pdf")
+        if all(p.receipt_number == receipt_num for p in group) and os.path.exists(existing):
+            return send_file(existing, as_attachment=True)
+
+        # Квитанции ещё нет — генерируем одну на всю группу и сохраняем общий номер
+        pdf_path, receipt_num = generate_receipt_for_payment(payment, group=group, receipt_num=receipt_num)
+        for p in group:
+            p.receipt_number = receipt_num
         db.session.commit()
-        
+
         return send_file(pdf_path, as_attachment=True)
-        
+
     except Exception as e:
         flash(_('receipt_error').format(str(e)), "error")
         return redirect(url_for('admin.payments_list'))

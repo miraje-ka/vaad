@@ -35,6 +35,11 @@ class Apartment(db.Model):
                                 backref=db.backref('rented_apartments', lazy=True))
     payment_requests = db.relationship('PaymentRequest', backref='apartment', lazy=True, cascade="all, delete-orphan")
 
+    @property
+    def free_balance(self):
+        """Свободный баланс: сумма платежей квартиры, не привязанных ни к одному запросу."""
+        return round(sum(p.amount for p in self.payments if p.payment_request_id is None), 2)
+
 class Payment(db.Model):
     __tablename__ = 'payment'
     id = db.Column(db.Integer, primary_key=True)
@@ -45,6 +50,9 @@ class Payment(db.Model):
     amount = db.Column(db.Float, nullable=False)
     date = db.Column(db.Date, nullable=False, default=date.today)
     receipt_number = db.Column(db.String(100), nullable=True)         # Номер квитанции
+    # Части одного реального платежа (разделённого между запросами/балансом) имеют общий group_id
+    # и попадают в одну квитанцию
+    group_id = db.Column(db.Integer, nullable=True, index=True)
 
     apartment = db.relationship('Apartment', backref=db.backref('payments', lazy=True))
     category = db.relationship('PaymentCategory', backref=db.backref('payments', lazy=True))

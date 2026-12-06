@@ -39,6 +39,14 @@
     <a href="{{ url_for('admin.apartment_edit', id=apt.id) }}" class="text-blue-600 hover:underline font-medium">{{ _('edit') }}</a>
 </div>
 
+<div class="mb-6 p-4 rounded-xl border {{ 'bg-amber-50 border-amber-200' if apt.free_balance > 0 else 'bg-white border-gray-200' }} flex items-center justify-between">
+    <div>
+        <div class="text-xs text-gray-500 uppercase">{{ _('free_balance') }}</div>
+        <div class="text-2xl font-bold {{ 'text-amber-700' if apt.free_balance > 0 else 'text-gray-400' }}">{{ '%.2f'|format(apt.free_balance) }} {{ _('currency_nis') }}</div>
+    </div>
+    <p class="text-xs text-gray-500 max-w-sm">{{ _('free_balance_hint') }}</p>
+</div>
+
 <div class="grid md:grid-cols-2 gap-6 mb-6">
     <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
         <h2 class="px-6 py-3 font-bold text-gray-800 border-b border-gray-200">{{ _('owners') }}</h2>
@@ -78,6 +86,12 @@
                     {% endif %}
                 </td>
                 <td class="px-6 py-3 text-right space-x-2 whitespace-nowrap">
+                    {% set remaining = r.amount - r.amount_paid %}
+                    {% if apt.free_balance > 0 and remaining > 0.004 %}
+                    <form action="{{ url_for('admin.payment_request_apply_balance', id=r.id, next=request.path) }}" method="post" class="inline">
+                        <button type="submit" class="text-white bg-amber-600 hover:bg-amber-700 font-medium rounded-lg text-xs px-3 py-1.5 transition cursor-pointer border-none">{{ _('apply_balance') }}: {{ '%.2f'|format([apt.free_balance, remaining]|min) }}</button>
+                    </form>
+                    {% endif %}
                     <a href="{{ url_for('admin.payment_pay', id=r.id, next=request.path) }}" class="text-white bg-green-600 hover:bg-green-700 font-medium rounded-lg text-xs px-3 py-1.5 transition">{{ _('record_payment') }}</a>
                     <a href="{{ url_for('admin.payment_request_edit', id=r.id, next=request.path) }}" class="text-blue-600 hover:underline font-medium">{{ _('edit') }}</a>
                     <form action="{{ url_for('admin.payment_request_delete', id=r.id, next=request.path) }}" method="post" class="inline" onsubmit="return confirm('{{ _('confirm_delete_payment_request') }}');">
@@ -111,7 +125,7 @@
                 <td class="px-6 py-3">
                     {{ p.category.name if p.category else '—' }}
                     {% if not p.payment_request_id %}
-                        <span class="bg-amber-100 text-amber-800 text-xs font-semibold px-2 py-0.5 rounded-sm">{{ _('payment_without_request') }}</span>
+                        <span class="bg-amber-100 text-amber-800 text-xs font-semibold px-2 py-0.5 rounded-sm">{{ _('free_balance') }}</span>
                     {% endif %}
                 </td>
                 <td class="px-6 py-3 font-semibold text-green-600">+{{ p.amount }} {{ _('currency_nis') }}</td>

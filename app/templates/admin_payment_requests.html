@@ -22,6 +22,29 @@
     <select id="apt-filter" class="px-3 py-1.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500">
         <option value="">{{ _('all_apartments_filter') }}</option>
     </select>
+    <label for="cat-filter" class="text-sm font-medium text-gray-700 ms-4">{{ _('purpose') }}:</label>
+    <select id="cat-filter" class="px-3 py-1.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500">
+        <option value="">{{ _('all_categories') }}</option>
+    </select>
+</div>
+
+<div id="cat-summary" class="hidden grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+    <div class="bg-white border border-gray-200 rounded-xl p-4">
+        <div class="text-xs text-gray-500 uppercase">{{ _('summary_fully_paid') }}</div>
+        <div id="sum-full" class="text-2xl font-bold text-green-700">0</div>
+    </div>
+    <div class="bg-white border border-gray-200 rounded-xl p-4">
+        <div class="text-xs text-gray-500 uppercase">{{ _('summary_partially_paid') }}</div>
+        <div id="sum-partial" class="text-2xl font-bold text-amber-600">0</div>
+    </div>
+    <div class="bg-white border border-gray-200 rounded-xl p-4">
+        <div class="text-xs text-gray-500 uppercase">{{ _('summary_total_paid') }}</div>
+        <div id="sum-paid" class="text-2xl font-bold text-gray-900">0</div>
+    </div>
+    <div class="bg-white border border-gray-200 rounded-xl p-4">
+        <div class="text-xs text-gray-500 uppercase">{{ _('summary_missing') }}</div>
+        <div id="sum-missing" class="text-2xl font-bold text-red-600">0</div>
+    </div>
 </div>
 
 <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
@@ -43,7 +66,7 @@
         </thead>
         <tbody id="requests-body">
             {% for r in requests %}
-            <tr class="bg-white border-b border-gray-100 hover:bg-gray-50" data-apt="{{ r.apartment.number }}">
+            <tr class="bg-white border-b border-gray-100 hover:bg-gray-50" data-apt="{{ r.apartment.number }}" data-category="{{ r.category.name }}" data-amount="{{ r.amount }}" data-paid="{{ r.amount_paid }}">
                 <td class="px-6 py-4 font-bold text-gray-900">{{ _('apt_number').format(r.apartment.number) }}</td>
                 <td class="px-6 py-4">{{ r.category.name }}</td>
                 <td class="px-6 py-4 font-semibold text-gray-800">{{ r.amount }} {{ _('currency_nis') }}</td>
@@ -105,16 +128,49 @@
         filter.appendChild(o);
     });
 
+    // Фильтр по категории
+    var catFilter = document.getElementById('cat-filter');
+    var summary = document.getElementById('cat-summary');
+    var currency = {{ _('currency_nis')|tojson }};
+    var cats = [];
+    rows.forEach(function (r) {
+        if (cats.indexOf(r.dataset.category) === -1) cats.push(r.dataset.category);
+    });
+    cats.sort(function (a, b) { return a.localeCompare(b); }).forEach(function (n) {
+        var o = document.createElement('option');
+        o.value = n; o.textContent = n;
+        catFilter.appendChild(o);
+    });
+
+    function money(x) { return x.toFixed(2) + ' ' + currency; }
+
     function render() {
         var list = dir === 0 ? original.slice() : original.slice().sort(function (a, b) { return dir * cmp(a, b); });
+        var full = 0, partial = 0, paid = 0, missing = 0;
         list.forEach(function (r) {
-            r.classList.toggle('hidden', filter.value !== '' && r.dataset.apt !== filter.value);
+            var show = (filter.value === '' || r.dataset.apt === filter.value) &&
+                       (catFilter.value === '' || r.dataset.category === catFilter.value);
+            r.classList.toggle('hidden', !show);
             body.appendChild(r);
+            if (!show) return;
+            var amount = parseFloat(r.dataset.amount) || 0, p = parseFloat(r.dataset.paid) || 0;
+            paid += p;
+            missing += Math.max(amount - p, 0);
+            if (p >= amount - 0.005) full++;
+            else if (p > 0) partial++;
         });
         arrow.textContent = dir === 1 ? '▲' : dir === -1 ? '▼' : '';
+
+        // Сводка показывается только при выбранной категории (учитывает и фильтр по квартире)
+        summary.classList.toggle('hidden', catFilter.value === '');
+        document.getElementById('sum-full').textContent = full;
+        document.getElementById('sum-partial').textContent = partial;
+        document.getElementById('sum-paid').textContent = money(paid);
+        document.getElementById('sum-missing').textContent = money(missing);
     }
 
     filter.addEventListener('change', render);
+    catFilter.addEventListener('change', render);
     sortBtn.addEventListener('click', function () { dir = dir === 1 ? -1 : 1; render(); });
 })();
 </script>

@@ -9,10 +9,12 @@ from pyhanko.pdf_utils.incremental_writer import IncrementalPdfFileWriter
 from pyhanko.sign import fields, signers
 from app.translations import _hebrew
 
-def generate_receipt_for_payment(payment):
+def generate_receipt_for_payment(payment, group=None, receipt_num=None):
     """
     Генерирует подписанный PDF-квитанцию для конкретного объекта Payment
     и возвращает путь к готовому файлу.
+    group — все части одного платежа (если он был разделён между категориями/свободным балансом):
+    в квитанции указывается общая сумма и разбивка по категориям.
     """
     # Базовые пути (относительно корня проекта или абсолютные)
     BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -42,7 +44,8 @@ def generate_receipt_for_payment(payment):
     # Собираем данные из связанных моделей вашого приложения:
     msd = str(payment.id)
     date_val = payment.date.strftime('%d.%m.%Y') if payment.date else datetime.now().strftime('%d.%m.%Y')
-    amount = str(payment.amount)
+    group = group or [payment]
+    amount = f"{round(sum(p.amount for p in group), 2):g}" if len(group) > 1 else str(payment.amount)
     appt = str(payment.apartment.number) if payment.apartment else "—"
     
     # Имя плательщика (берем жильца или владельца квартиры, либо «מושכר» / фамилию)
@@ -51,7 +54,19 @@ def generate_receipt_for_payment(payment):
     
     period = payment.category.name if payment.category else _hebrew('receipt_default_period')
     method = _hebrew('receipt_payment_method')
-    receipt_num = payment.receipt_number or f"REC-{payment.id}"
+    receipt_num = receipt_num or payment.receipt_number or f"REC-{payment.id}"
+
+    # Разбивка по категориям для платежа из нескольких частей
+    breakdown = []
+    if len(group) > 1:
+        sums = {}
+        for p in group:
+            name = p.category.name if p.category else _hebrew('receipt_free_balance')
+            sums[name] = round(sums.get(name, 0) + p.amount, 2)
+        free_name = _hebrew('receipt_free_balance')
+        # Категории — по порядку, нераспределённый остаток — последним
+        breakdown = [(n, v) for n, v in sums.items() if n != free_name] + \
+                    [(n, v) for n, v in sums.items() if n == free_name]
 
     temp_file_name = os.path.join(OUTPUT_DIR, f"temp_Kabala_{msd}.pdf")
     final_file_name = os.path.join(OUTPUT_DIR, f"Kabala_{receipt_num}_{appt}.pdf")
@@ -93,8 +108,20 @@ def generate_receipt_for_payment(payment):
     current_y -= line_spacing
     c.drawRightString(right_margin, current_y, get_display(f"סכום ששולם: {amount} ₪"))
     current_y -= line_spacing
-    c.drawRightString(right_margin, current_y, get_display(f"עבור תקופה: {period}"))
-    current_y -= line_spacing
+    if breakdown:
+        # Несколько строк «категория: сумма» — сжимаем интервал, чтобы всё поместилось над подвалом
+        n_extra = len(breakdown) + 1
+        small = max(14, min(line_spacing, (current_y - 215) / n_extra))
+        c.drawRightString(right_margin, current_y, get_display("עבור:"))
+        current_y -= small
+        c.setFont('Arial', 10)
+        for name, part in breakdown:
+            c.drawRightString(right_margin - 10, current_y, get_display(f"{name}: {part:g} ₪"))
+            current_y -= small
+        c.setFont('Arial', 13)
+    else:
+        c.drawRightString(right_margin, current_y, get_display(f"עבור תקופה: {period}"))
+        current_y -= line_spacing
     c.drawRightString(right_margin, current_y, get_display(f"תשלום באמצעות: {method}"))
     
     # 4. Подвал
