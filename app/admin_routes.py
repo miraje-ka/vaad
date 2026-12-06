@@ -324,6 +324,8 @@ def payment_pay(id):
         try:
             paid_amount = float(request.form.get('amount'))
             receipt_number = request.form.get('receipt_number') or None
+            date_str = request.form.get('date')
+            payment_date = datetime.strptime(date_str, '%Y-%m-%d').date() if date_str else datetime.today().date()
         except (ValueError, TypeError):
             flash(_('invalid_amount'), "error")
             return redirect(url_for('admin.payment_pay', id=id))
@@ -338,6 +340,7 @@ def payment_pay(id):
             apartment_id=req.apartment_id,
             category_id=req.category_id,
             amount=paid_amount,
+            date=payment_date,
             receipt_number=receipt_number
         )
         db.session.add(new_payment)
@@ -352,7 +355,8 @@ def payment_pay(id):
         flash(_('payment_registered').format(paid_amount), "success")
         return redirect(url_for('admin.payments_list'))
 
-    return render_template('payment_pay_form.html', req=req, remaining_amount=remaining_amount)
+    return render_template('payment_pay_form.html', req=req, remaining_amount=remaining_amount,
+                           today=datetime.today().date())
 
 @admin_bp.route('/payments/delete/<int:id>', methods=['POST'])
 def payment_request_delete(id):
