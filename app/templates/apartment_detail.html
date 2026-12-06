@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}{{ _('apt_number').format(apt.number) }}{% endblock %}
+
+{% macro people_table(people) %}
+    {% if people %}
+    <table class="w-full text-sm text-left text-gray-500">
+        <thead class="text-xs text-gray-700 uppercase bg-gray-50">
+            <tr>
+                <th class="px-6 py-2">{{ _('username') }}</th>
+                <th class="px-6 py-2">{{ _('email') }}</th>
+                <th class="px-6 py-2">{{ _('phone_number') }}</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+            {% for u in people %}
+            <tr>
+                <td class="px-6 py-2 font-semibold text-gray-800">{{ u.username }}</td>
+                <td class="px-6 py-2">{{ u.email or '—' }}</td>
+                <td class="px-6 py-2">{{ u.phone_number or '—' }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p class="px-6 py-3 text-sm text-gray-400">—</p>
+    {% endif %}
+{% endmacro %}
+
+{% block content %}
+<div class="flex justify-between items-center mb-6">
+    <div>
+        <a href="{{ url_for('admin.apartments_list') }}" class="text-sm text-gray-600 hover:underline">{{ _('back') }}</a>
+        <h1 class="text-3xl font-extrabold text-gray-900 mt-1">{{ _('apt_number').format(apt.number) }}</h1>
+        <p class="text-gray-500 mt-1">
+            {{ apt.area }} {{ _('unit_sqm') }} ·
+            {% if apt.is_rented %}{{ _('rented') }}{% else %}{{ _('owner_occupied') }}{% endif %}
+        </p>
+    </div>
+    <a href="{{ url_for('admin.apartment_edit', id=apt.id) }}" class="text-blue-600 hover:underline font-medium">{{ _('edit') }}</a>
+</div>
+
+<div class="grid md:grid-cols-2 gap-6 mb-6">
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+        <h2 class="px-6 py-3 font-bold text-gray-800 border-b border-gray-200">{{ _('owners') }}</h2>
+        {{ people_table(apt.owners) }}
+    </div>
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+        <h2 class="px-6 py-3 font-bold text-gray-800 border-b border-gray-200">{{ _('residents') }}</h2>
+        {{ people_table(apt.residents) }}
+    </div>
+</div>
+
+<div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden mb-6">
+    <h2 class="px-6 py-3 font-bold text-gray-800 border-b border-gray-200">{{ _('payment_requests') }}</h2>
+    <table class="w-full text-sm text-left text-gray-500">
+        <thead class="text-xs text-gray-700 uppercase bg-gray-50">
+            <tr>
+                <th class="px-6 py-3">{{ _('purpose') }}</th>
+                <th class="px-6 py-3">{{ _('amount') }}</th>
+                <th class="px-6 py-3">{{ _('paid') }}</th>
+                <th class="px-6 py-3">{{ _('deadline') }}</th>
+                <th class="px-6 py-3">{{ _('status') }}</th>
+                <th class="px-6 py-3 text-right">{{ _('actions') }}</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+            {% for r in requests %}
+            <tr class="hover:bg-gray-50">
+                <td class="px-6 py-3">{{ r.category.name }}</td>
+                <td class="px-6 py-3 font-semibold text-gray-800">{{ r.amount }} {{ _('currency_nis') }}</td>
+                <td class="px-6 py-3 font-semibold text-gray-800">{{ r.amount_paid }} {{ _('currency_nis') }}</td>
+                <td class="px-6 py-3">{{ r.deadline }}</td>
+                <td class="px-6 py-3">
+                    {% if r.is_paid %}
+                        <span class="bg-green-100 text-green-800 text-xs font-semibold px-2.5 py-0.5 rounded-sm">{{ _('paid') }}</span>
+                    {% else %}
+                        <span class="bg-yellow-100 text-yellow-800 text-xs font-semibold px-2.5 py-0.5 rounded-sm">{{ _('pending') }}</span>
+                    {% endif %}
+                </td>
+                <td class="px-6 py-3 text-right space-x-2 whitespace-nowrap">
+                    <a href="{{ url_for('admin.payment_pay', id=r.id, next=request.path) }}" class="text-white bg-green-600 hover:bg-green-700 font-medium rounded-lg text-xs px-3 py-1.5 transition">{{ _('record_payment') }}</a>
+                    <a href="{{ url_for('admin.payment_request_edit', id=r.id, next=request.path) }}" class="text-blue-600 hover:underline font-medium">{{ _('edit') }}</a>
+                    <form action="{{ url_for('admin.payment_request_delete', id=r.id, next=request.path) }}" method="post" class="inline" onsubmit="return confirm('{{ _('confirm_delete_payment_request') }}');">
+                        <button type="submit" class="text-red-600 hover:underline font-medium bg-transparent border-none cursor-pointer">{{ _('delete') }}</button>
+                    </form>
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6" class="px-6 py-4 text-center text-gray-400">{{ _('no_requests_yet') }}</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+    <h2 class="px-6 py-3 font-bold text-gray-800 border-b border-gray-200">{{ _('payments_history') }}</h2>
+    <table class="w-full text-sm text-left text-gray-500">
+        <thead class="text-xs text-gray-700 uppercase bg-gray-50">
+            <tr>
+                <th class="px-6 py-3">{{ _('date') }}</th>
+                <th class="px-6 py-3">{{ _('request_purpose') }}</th>
+                <th class="px-6 py-3">{{ _('payment_amount') }}</th>
+                <th class="px-6 py-3">{{ _('receipt_number') }}</th>
+                <th class="px-6 py-3 text-right">{{ _('actions') }}</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+            {% for p in payments %}
+            <tr class="hover:bg-gray-50">
+                <td class="px-6 py-3 text-gray-600">{{ p.date }}</td>
+                <td class="px-6 py-3">
+                    {{ p.category.name if p.category else '—' }}
+                    {% if not p.payment_request_id %}
+                        <span class="bg-amber-100 text-amber-800 text-xs font-semibold px-2 py-0.5 rounded-sm">{{ _('payment_without_request') }}</span>
+                    {% endif %}
+                </td>
+                <td class="px-6 py-3 font-semibold text-green-600">+{{ p.amount }} {{ _('currency_nis') }}</td>
+                <td class="px-6 py-3 font-mono text-xs text-gray-700">{{ p.receipt_number or '—' }}</td>
+                <td class="px-6 py-3 text-right space-x-2 whitespace-nowrap">
+                    <a href="{{ url_for('admin.payment_edit', id=p.id, next=request.path) }}" class="text-blue-600 hover:underline font-medium">{{ _('edit') }}</a>
+                    <form action="{{ url_for('admin.payment_delete', id=p.id, next=request.path) }}" method="post" class="inline" onsubmit="return confirm('{{ _('confirm_delete_payment') }}');">
+                        <button type="submit" class="text-red-600 hover:underline font-medium bg-transparent border-none cursor-pointer">{{ _('delete') }}</button>
+                    </form>
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" class="px-6 py-4 text-center text-gray-400">{{ _('no_payments_yet') }}</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

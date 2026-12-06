@@ -11,6 +11,18 @@ import os
 
 admin_bp = Blueprint('admin', __name__)
 
+def _next_url(default_endpoint):
+    """Куда вернуться после действия: параметр ?next (только локальный путь) или страница по умолчанию."""
+    nxt = request.values.get('next', '')
+    if nxt.startswith('/') and not nxt.startswith('//'):
+        return nxt
+    return url_for(default_endpoint)
+
+def _refresh_paid(req):
+    """Пересчитать флаг «оплачено» у запроса после изменения/удаления платежей."""
+    if req is not None:
+        req.is_paid = req.amount_paid >= req.amount
+
 # Проверка прав админа для каждого запроса в этом блюпринте
 @admin_bp.before_request
 @login_required
@@ -129,6 +141,14 @@ def apartments_list():
         sort = 'number'
     apartments = sorted(Apartment.query.all(), key=keys[sort], reverse=(direction == 'desc'))
     return render_template('admin_apartments.html', apartments=apartments, sort=sort, dir=direction)
+
+@admin_bp.route('/apartments/<int:id>')
+@login_required
+def apartment_detail(id):
+    apt = Apartment.query.get_or_404(id)
+    requests = PaymentRequest.query.filter_by(apartment_id=id).order_by(PaymentRequest.deadline.desc()).all()
+    payments = Payment.query.filter_by(apartment_id=id).order_by(Payment.date.desc(), Payment.id.desc()).all()
+    return render_template('apartment_detail.html', apt=apt, requests=requests, payments=payments)
 
 @admin_bp.route('/apartments/new', methods=['GET', 'POST'])
 def apartment_create():
@@ -281,10 +301,10 @@ def payment_request_edit(id):
             amount = float(request.form.get('amount', 0))
         except (ValueError, TypeError):
             flash(_('invalid_amount'), "error")
-            return redirect(url_for('admin.payment_request_edit', id=id))
+            return redirect(url_for('admin.payment_request_edit', id=id, next=request.args.get('next')))
         if amount <= 0:
             flash(_('amount_must_be_positive'), "error")
-            return redirect(url_for('admin.payment_request_edit', id=id))
+            return redirect(url_for('admin.payment_request_edit', id=id, next=request.args.get('next')))
 
         deadline_str = request.form.get('deadline')
         req.apartment_id = request.form.get('apartment_id', type=int)
@@ -300,7 +320,7 @@ def payment_request_edit(id):
             p.category_id = req.category_id
         db.session.commit()
         flash(_('payment_request_updated'))
-        return redirect(url_for('admin.payment_requests_list'))
+        return redirect(_next_url('admin.payment_requests_list'))
 
     apartments = Apartment.query.order_by(Apartment.number.asc()).all()
     categories = PaymentCategory.query.all()
@@ -328,11 +348,11 @@ def payment_pay(id):
             payment_date = datetime.strptime(date_str, '%Y-%m-%d').date() if date_str else datetime.today().date()
         except (ValueError, TypeError):
             flash(_('invalid_amount'), "error")
-            return redirect(url_for('admin.payment_pay', id=id))
+            return redirect(url_for('admin.payment_pay', id=id, next=request.args.get('next')))
 
         if paid_amount <= 0:
             flash(_('amount_must_be_positive'), "error")
-            return redirect(url_for('admin.payment_pay', id=id))
+            return redirect(url_for('admin.payment_pay', id=id, next=request.args.get('next')))
 
         # Создаем фактическую транзакцию платежа
         new_payment = Payment(
@@ -353,7 +373,7 @@ def payment_pay(id):
             db.session.commit()
 
         flash(_('payment_registered').format(paid_amount), "success")
-        return redirect(url_for('admin.payments_list'))
+        return redirect(_next_url('admin.payments_list'))
 
     return render_template('payment_pay_form.html', req=req, remaining_amount=remaining_amount,
                            today=datetime.today().date())
@@ -364,7 +384,45 @@ def payment_request_delete(id):
     db.session.delete(req)
     db.session.commit()
     flash(_('payment_request_deleted'))
-    return redirect(url_for('admin.payment_requests_list'))
+    return redirect(_next_url('admin.payment_requests_list'))
+
+@admin_bp.route('/payments/edit/<int:id>', methods=['GET', 'POST'])
+@login_required
+def payment_edit(id):
+    payment = Payment.query.get_or_404(id)
+    if request.method == 'POST':
+        try:
+            amount = float(request.form.get('amount'))
+            date_str = request.form.get('date')
+            payment_date = datetime.strptime(date_str, '%Y-%m-%d').date() if date_str else payment.date
+        except (ValueError, TypeError):
+            flash(_('invalid_amount'), "error")
+            return redirect(url_for('admin.payment_edit', id=id, next=request.args.get('next')))
+        if amount <= 0:
+            flash(_('amount_must_be_positive'), "error")
+            return redirect(url_for('admin.payment_edit', id=id, next=request.args.get('next')))
+
+        payment.amount = amount
+        payment.date = payment_date
+        payment.receipt_number = request.form.get('receipt_number') or None
+        _refresh_paid(payment.request)
+        db.session.commit()
+        flash(_('payment_updated'))
+        return redirect(_next_url('admin.payments_list'))
+
+    return render_template('payment_edit_form.html', payment=payment)
+
+@admin_bp.route('/payments/remove/<int:id>', methods=['POST'])
+@login_required
+def payment_delete(id):
+    payment = Payment.query.get_or_404(id)
+    req = payment.request
+    db.session.delete(payment)
+    db.session.flush()
+    _refresh_paid(req)
+    db.session.commit()
+    flash(_('payment_deleted'))
+    return redirect(_next_url('admin.payments_list'))
 
 # 1. Список и создание категорий на одной странице (очень удобно)
 @admin_bp.route('/payment-categories', methods=['GET', 'POST'])

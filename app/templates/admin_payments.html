@@ -7,6 +7,14 @@
     <p class="text-gray-500 mt-1">{{ _('payments_desc') }}</p>
 </div>
 
+<div class="flex flex-wrap items-center gap-3 mb-3">
+    <label for="cat-filter" class="text-sm font-medium text-gray-700">{{ _('request_purpose') }}:</label>
+    <select id="cat-filter" class="px-3 py-1.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500">
+        <option value="">{{ _('all_categories') }}</option>
+    </select>
+    <span id="cat-total" class="hidden text-sm font-semibold text-green-700 bg-green-50 border border-green-200 rounded-lg px-3 py-1.5"></span>
+</div>
+
 <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
     <table class="w-full text-sm text-left text-gray-500">
         <thead class="text-xs text-gray-700 uppercase bg-gray-50">
@@ -19,9 +27,9 @@
                 <th class="px-6 py-3 text-right">{{ _('receipt') }}</th> <!-- Новая колонка -->
             </tr>
         </thead>
-        <tbody>
+        <tbody id="payments-body">
             {% for p in payments %}
-            <tr class="bg-white border-b border-gray-100 hover:bg-gray-50">
+            <tr class="bg-white border-b border-gray-100 hover:bg-gray-50" data-category="{{ p.category.name if p.category else '' }}" data-amount="{{ p.amount }}">
                 <td class="px-6 py-4 text-gray-600">{{ p.date }}</td>
                 <td class="px-6 py-4 font-bold text-gray-900">{{ _('apt_number').format(p.apartment.number) if p.apartment else '—' }}</td>
                 <td class="px-6 py-4">{{ p.category.name if p.category else '—' }}</td>
@@ -49,4 +57,41 @@
         </tbody>
     </table>
 </div>
+
+<script>
+(function () {
+    var rows = Array.prototype.slice.call(document.querySelectorAll('#payments-body tr[data-category]'));
+    var filter = document.getElementById('cat-filter');
+    var totalEl = document.getElementById('cat-total');
+    var template = {{ _('category_total')|tojson }};
+    var currency = {{ _('currency_nis')|tojson }};
+
+    // Список фильтра — уникальные категории платежей
+    var names = [];
+    rows.forEach(function (r) {
+        var n = r.dataset.category;
+        if (n && names.indexOf(n) === -1) names.push(n);
+    });
+    names.sort(function (a, b) { return a.localeCompare(b); }).forEach(function (n) {
+        var o = document.createElement('option');
+        o.value = n; o.textContent = n;
+        filter.appendChild(o);
+    });
+
+    filter.addEventListener('change', function () {
+        var cat = filter.value, sum = 0;
+        rows.forEach(function (r) {
+            var show = cat === '' || r.dataset.category === cat;
+            r.classList.toggle('hidden', !show);
+            if (show) sum += parseFloat(r.dataset.amount) || 0;
+        });
+        if (cat === '') {
+            totalEl.classList.add('hidden');
+        } else {
+            totalEl.textContent = template.replace('{}', sum.toFixed(2) + ' ' + currency);
+            totalEl.classList.remove('hidden');
+        }
+    });
+})();
+</script>
 {% endblock %}

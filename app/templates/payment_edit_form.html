@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}{{ _('edit_payment') }}{% endblock %}
+
+{% block content %}
+<div class="max-w-md mx-auto bg-white p-8 rounded-xl shadow-sm border border-gray-200 mt-6">
+    <h2 class="text-2xl font-bold mb-2 text-gray-800">{{ _('edit_payment') }}</h2>
+    <p class="text-sm text-gray-500 mb-6">
+        {{ _('apt_number').format(payment.apartment.number) if payment.apartment else '—' }}
+        {% if payment.category %} · <b>{{ payment.category.name }}</b>{% endif %}
+    </p>
+
+    <form method="post" class="space-y-4">
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">{{ _('payment_amount_nis') }}</label>
+            <input type="number" step="0.01" min="0.01" name="amount" value="{{ payment.amount }}" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 font-bold text-gray-800" required>
+        </div>
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">{{ _('date') }}</label>
+            <input type="date" name="date" value="{{ payment.date.isoformat() }}" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" required>
+        </div>
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">{{ _('receipt_number') }} <span class="text-xs text-gray-400">({{ _('optional') }})</span></label>
+            <input type="text" name="receipt_number" value="{{ payment.receipt_number or '' }}" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+        </div>
+
+        <div class="flex items-center justify-between pt-4">
+            <a href="{{ request.args.get('next') or url_for('admin.payments_list') }}" class="text-sm text-gray-600 hover:underline">{{ _('back') }}</a>
+            <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-blue-700 transition">{{ _('save') }}</button>
+        </div>
+    </form>
+</div>
+{% endblock %}
