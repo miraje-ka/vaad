@@ -561,7 +561,10 @@ def generate_receipt(id):
         else:
             group = [payment]
 
-        receipt_num = next((p.receipt_number for p in group if p.receipt_number), None) or _next_receipt_number() or '000001'
+        # Старые автономера «REC-…» не переиспользуем — заменяем их на следующий шестизначный номер
+        receipt_num = next((p.receipt_number for p in group
+                            if p.receipt_number and not p.receipt_number.startswith('REC-')), None) \
+            or _next_receipt_number() or '000001'
         appt = str(payment.apartment.number) if payment.apartment else "—"
         existing = os.path.join(OUTPUT_DIR, receipt_file_name(receipt_num, appt, payment.date))
         if all(p.receipt_number == receipt_num for p in group) and os.path.exists(existing):

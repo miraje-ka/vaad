@@ -78,6 +78,11 @@ class PaymentRequest(db.Model):
     def amount_paid(self):
         return round(sum(p.amount for p in self.payments), 2)
 
+    @property
+    def payment_dates(self):
+        """Даты фактических платежей по этому запросу (по возрастанию)."""
+        return sorted(p.date for p in self.payments if p.date)
+
 class PaymentCategory(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(150), nullable=False, unique=True)  # Название категории (например, "Взнос за капремонт")

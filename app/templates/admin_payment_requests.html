@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_dates.html" import payment_dates %}
 {% block title %}{{ _('payment_requests') }}{% endblock %}
 
 {% block content %}
@@ -59,6 +60,7 @@
                 <th class="px-6 py-3">{{ _('purpose') }}</th>
                 <th class="px-6 py-3">{{ _('amount') }}</th>
                 <th class="px-6 py-3">{{ _('paid') }}</th>
+                <th class="px-6 py-3">{{ _('payment_date') }}</th>
                 <th class="px-6 py-3">{{ _('deadline') }}</th>
                 <th class="px-6 py-3">{{ _('status') }}</th>
                 <th class="px-6 py-3 text-right">{{ _('action') }}</th>
@@ -71,6 +73,7 @@
                 <td class="px-6 py-4">{{ r.category.name }}</td>
                 <td class="px-6 py-4 font-semibold text-gray-800">{{ r.amount }} {{ _('currency_nis') }}</td>
                 <td class="px-6 py-4 font-semibold text-gray-800">{{ r.amount_paid }} {{ _('currency_nis') }}</td>
+                <td class="px-6 py-4">{{ payment_dates(r) }}</td>
                 <td class="px-6 py-4">{{ r.deadline }}</td>
                 <td class="px-6 py-4">
                     {% if r.is_paid %}
@@ -91,7 +94,7 @@
             </tr>
             {% else %}
             <tr>
-                <td colspan="7" class="px-6 py-4 text-center text-gray-400">{{ _('no_requests_yet') }}</td>
+                <td colspan="8" class="px-6 py-4 text-center text-gray-400">{{ _('no_requests_yet') }}</td>
             </tr>
             {% endfor %}
         </tbody>

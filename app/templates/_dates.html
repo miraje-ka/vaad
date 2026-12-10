@@ -1,0 +1,8 @@
+{# Даты платежей по запросу: одна дата — обычным шрифтом, несколько — все, мелким #}
+{% macro payment_dates(r) %}
+{% set ds = r.payment_dates %}
+{% if not ds %}<span class="text-gray-400">—</span>
+{% elif ds|length == 1 %}{{ ds[0] }}
+{% else %}{% for d in ds %}<div class="text-xs text-gray-500">{{ d }}</div>{% endfor %}
+{% endif %}
+{% endmacro %}
