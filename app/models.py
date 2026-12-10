@@ -65,7 +65,9 @@ class PaymentRequest(db.Model):
     amount = db.Column(db.Float, nullable=False)                  # Сумма запроса
     deadline = db.Column(db.Date, nullable=False)                 # Дедлайн оплаты
     is_paid = db.Column(db.Boolean, default=False)                # Флаг "оплачено"
-    
+    discount_amount = db.Column(db.Float, nullable=False, default=0, server_default='0')  # Скидка в шекелях
+    discount_description = db.Column(db.String(500), nullable=True)                       # За что скидка
+
     payments = db.relationship(
         'Payment', 
         backref='request', 
@@ -73,6 +75,11 @@ class PaymentRequest(db.Model):
         cascade="save-update, merge",  # при удалении запроса платежи сохраняются (payment_request_id -> NULL)
         foreign_keys='Payment.payment_request_id'
     )
+
+    @property
+    def amount_due(self):
+        """Сумма к оплате с учётом скидки."""
+        return round(self.amount - (self.discount_amount or 0), 2)
 
     @property
     def amount_paid(self):

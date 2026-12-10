@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_dates.html" import payment_dates %}
+{% from "_dates.html" import payment_dates, request_amount %}
 {% block title %}{{ _('apt_number').format(apt.number) }}{% endblock %}
 
 {% macro people_table(people) %}
@@ -77,7 +77,7 @@
             {% for r in requests %}
             <tr class="hover:bg-gray-50">
                 <td class="px-6 py-3">{{ r.category.name }}</td>
-                <td class="px-6 py-3 font-semibold text-gray-800">{{ r.amount }} {{ _('currency_nis') }}</td>
+                <td class="px-6 py-3 font-semibold text-gray-800">{{ request_amount(r, _('currency_nis')) }}</td>
                 <td class="px-6 py-3 font-semibold text-gray-800">{{ r.amount_paid }} {{ _('currency_nis') }}</td>
                 <td class="px-6 py-3">{{ payment_dates(r) }}</td>
                 <td class="px-6 py-3">{{ r.deadline }}</td>
@@ -89,7 +89,7 @@
                     {% endif %}
                 </td>
                 <td class="px-6 py-3 text-right space-x-2 whitespace-nowrap">
-                    {% set remaining = r.amount - r.amount_paid %}
+                    {% set remaining = r.amount_due - r.amount_paid %}
                     {% if apt.free_balance > 0 and remaining > 0.004 %}
                     <form action="{{ url_for('admin.payment_request_apply_balance', id=r.id) }}" method="post" class="inline">
                         <button type="submit" class="text-white bg-amber-600 hover:bg-amber-700 font-medium rounded-lg text-xs px-3 py-1.5 transition cursor-pointer border-none">{{ _('apply_balance') }}: {{ '%.2f'|format([apt.free_balance, remaining]|min) }}</button>

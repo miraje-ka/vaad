@@ -16,7 +16,7 @@ document.getElementById('fetch-receipt').addEventListener('click', function () {
     <div class="mb-6 p-4 bg-gray-50 rounded-lg border border-gray-100 text-sm space-y-2">
         <div class="flex justify-between py-1">
             <span class="text-gray-500">{{ _('total_request_amount') }}</span>
-            <span class="font-bold text-gray-900">{{ req.amount }} {{ _('currency_nis') }}</span>
+            <span class="font-bold text-gray-900 text-right">{{ req.amount_due }} {{ _('currency_nis') }}{% if req.discount_amount %}<span class="block text-xs font-normal text-gray-500">{{ req.amount }} − {{ req.discount_amount }}{% if req.discount_description %} ({{ req.discount_description }}){% endif %}</span>{% endif %}</span>
         </div>
         <div class="flex justify-between py-1">
             <span class="text-gray-500">{{ _('remaining_balance') }}</span>

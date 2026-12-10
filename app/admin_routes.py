@@ -25,6 +25,15 @@ def _next_receipt_number():
             if n.strip().isdigit() and len(n.strip()) == 6]
     return str(max(nums) + 1).zfill(6) if nums else None
 
+def _parse_discount(amount):
+    """Скидка из формы: (сумма, описание). Бросает ValueError, если скидка некорректна."""
+    raw = (request.form.get('discount_amount') or '').strip()
+    discount = float(raw) if raw else 0.0
+    if discount < 0 or discount >= amount:
+        raise ValueError('discount')
+    description = (request.form.get('discount_description') or '').strip() or None
+    return (round(discount, 2), description if discount > 0 else None)
+
 def _link_group(*payments):
     """Объединить части одного платежа в группу (общая квитанция)."""
     db.session.flush()
@@ -42,7 +51,7 @@ def _apply_free_balance(req, payments=None):
     """Зачесть свободные платежи квартиры в запрос (не больше остатка по запросу).
     Если платёж больше нужной суммы, он делится: часть уходит в запрос, остаток остаётся свободным.
     Возвращает зачтённую сумму."""
-    need = round(req.amount - req.amount_paid, 2)
+    need = round(req.amount_due - req.amount_paid, 2)
     applied = 0.0
     if payments is None:
         payments = _free_payments(req.apartment_id)
@@ -68,7 +77,7 @@ def _apply_free_balance(req, payments=None):
 def _spill_excess(req):
     """Если по запросу оплачено больше, чем нужно, излишек переводится в свободный баланс квартиры.
     Возвращает сумму излишка."""
-    excess = round(req.amount_paid - req.amount, 2)
+    excess = round(req.amount_paid - req.amount_due, 2)
     moved = max(excess, 0.0)
     for p in sorted(req.payments, key=lambda x: (x.date, x.id), reverse=True):
         if excess <= 0:
@@ -90,7 +99,7 @@ def _spill_excess(req):
 def _refresh_paid(req):
     """Пересчитать флаг «оплачено» у запроса после изменения/удаления платежей."""
     if req is not None:
-        req.is_paid = req.amount_paid >= req.amount
+        req.is_paid = req.amount_paid >= req.amount_due
 
 # Проверка прав админа для каждого запроса в этом блюпринте
 @admin_bp.before_request
@@ -302,12 +311,19 @@ def payment_request_create():
         amount = float(request.form.get('amount', 0))
         deadline_str = request.form.get('deadline')
         deadline = datetime.strptime(deadline_str, '%Y-%m-%d').date() if deadline_str else datetime.today().date()
-        
+        try:
+            discount, discount_description = _parse_discount(amount)
+        except ValueError:
+            flash(_('invalid_discount'), "error")
+            return redirect(url_for('admin.payment_request_create', next=request.values.get('next')))
+
         req = PaymentRequest(
             apartment_id=apartment_id, 
             category_id=category_id, 
             amount=amount, 
-            deadline=deadline
+            deadline=deadline,
+            discount_amount=discount,
+            discount_description=discount_description
         )
         db.session.add(req)
 
@@ -374,7 +390,15 @@ def payment_request_edit(id):
             flash(_('amount_must_be_positive'), "error")
             return redirect(url_for('admin.payment_request_edit', id=id, next=request.values.get('next')))
 
+        try:
+            discount, discount_description = _parse_discount(amount)
+        except ValueError:
+            flash(_('invalid_discount'), "error")
+            return redirect(url_for('admin.payment_request_edit', id=id, next=request.values.get('next')))
+
         deadline_str = request.form.get('deadline')
+        req.discount_amount = discount
+        req.discount_description = discount_description
         req.apartment_id = request.form.get('apartment_id', type=int)
         req.category_id = request.form.get('category_id', type=int)
         req.amount = amount
@@ -410,7 +434,7 @@ def payment_pay(id):
     
     # Считаем, сколько уже было оплачено по этому запросу раніше
     total_paid = sum(p.amount for p in req.payments)
-    remaining_amount = round(req.amount - total_paid, 2)
+    remaining_amount = round(req.amount_due - total_paid, 2)
 
     if request.method == 'POST':
         try:
@@ -427,7 +451,7 @@ def payment_pay(id):
             return redirect(url_for('admin.payment_pay', id=id, next=request.values.get('next')))
 
         # Часть платежа в пределах остатка идёт на этот запрос, излишек — в свободный баланс квартиры
-        remaining = max(round(req.amount - req.amount_paid, 2), 0.0)
+        remaining = max(round(req.amount_due - req.amount_paid, 2), 0.0)
         applied = round(min(paid_amount, remaining), 2)
         extra = round(paid_amount - applied, 2)
         pieces = []

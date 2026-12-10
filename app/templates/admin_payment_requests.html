@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_dates.html" import payment_dates %}
+{% from "_dates.html" import payment_dates, request_amount %}
 {% block title %}{{ _('payment_requests') }}{% endblock %}
 
 {% block content %}
@@ -68,10 +68,10 @@
         </thead>
         <tbody id="requests-body">
             {% for r in requests %}
-            <tr class="bg-white border-b border-gray-100 hover:bg-gray-50" data-apt="{{ r.apartment.number }}" data-category="{{ r.category.name }}" data-amount="{{ r.amount }}" data-paid="{{ r.amount_paid }}">
+            <tr class="bg-white border-b border-gray-100 hover:bg-gray-50" data-apt="{{ r.apartment.number }}" data-category="{{ r.category.name }}" data-amount="{{ r.amount_due }}" data-paid="{{ r.amount_paid }}">
                 <td class="px-6 py-4 font-bold text-gray-900">{{ _('apt_number').format(r.apartment.number) }}</td>
                 <td class="px-6 py-4">{{ r.category.name }}</td>
-                <td class="px-6 py-4 font-semibold text-gray-800">{{ r.amount }} {{ _('currency_nis') }}</td>
+                <td class="px-6 py-4 font-semibold text-gray-800">{{ request_amount(r, _('currency_nis')) }}</td>
                 <td class="px-6 py-4 font-semibold text-gray-800">{{ r.amount_paid }} {{ _('currency_nis') }}</td>
                 <td class="px-6 py-4">{{ payment_dates(r) }}</td>
                 <td class="px-6 py-4">{{ r.deadline }}</td>

@@ -6,3 +6,9 @@
 {% else %}{% for d in ds %}<div class="text-xs text-gray-500">{{ d }}</div>{% endfor %}
 {% endif %}
 {% endmacro %}
+
+{# Сумма запроса к оплате; при скидке — исходная сумма, скидка и её описание мелким шрифтом #}
+{% macro request_amount(r, cur) %}
+{{ r.amount_due }} {{ cur }}
+{% if r.discount_amount %}<div class="text-xs font-normal text-gray-500">{{ r.amount }} − {{ r.discount_amount }}{% if r.discount_description %} ({{ r.discount_description }}){% endif %}</div>{% endif %}
+{% endmacro %}
