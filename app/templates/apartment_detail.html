@@ -88,13 +88,13 @@
                 <td class="px-6 py-3 text-right space-x-2 whitespace-nowrap">
                     {% set remaining = r.amount - r.amount_paid %}
                     {% if apt.free_balance > 0 and remaining > 0.004 %}
-                    <form action="{{ url_for('admin.payment_request_apply_balance', id=r.id, next=request.path) }}" method="post" class="inline">
+                    <form action="{{ url_for('admin.payment_request_apply_balance', id=r.id) }}" method="post" class="inline">
                         <button type="submit" class="text-white bg-amber-600 hover:bg-amber-700 font-medium rounded-lg text-xs px-3 py-1.5 transition cursor-pointer border-none">{{ _('apply_balance') }}: {{ '%.2f'|format([apt.free_balance, remaining]|min) }}</button>
                     </form>
                     {% endif %}
-                    <a href="{{ url_for('admin.payment_pay', id=r.id, next=request.path) }}" class="text-white bg-green-600 hover:bg-green-700 font-medium rounded-lg text-xs px-3 py-1.5 transition">{{ _('record_payment') }}</a>
-                    <a href="{{ url_for('admin.payment_request_edit', id=r.id, next=request.path) }}" class="text-blue-600 hover:underline font-medium">{{ _('edit') }}</a>
-                    <form action="{{ url_for('admin.payment_request_delete', id=r.id, next=request.path) }}" method="post" class="inline" onsubmit="return confirm('{{ _('confirm_delete_payment_request') }}');">
+                    <a href="{{ url_for('admin.payment_pay', id=r.id) }}" class="text-white bg-green-600 hover:bg-green-700 font-medium rounded-lg text-xs px-3 py-1.5 transition">{{ _('record_payment') }}</a>
+                    <a href="{{ url_for('admin.payment_request_edit', id=r.id) }}" class="text-blue-600 hover:underline font-medium">{{ _('edit') }}</a>
+                    <form action="{{ url_for('admin.payment_request_delete', id=r.id) }}" method="post" class="inline" onsubmit="return confirm('{{ _('confirm_delete_payment_request') }}');">
                         <button type="submit" class="text-red-600 hover:underline font-medium bg-transparent border-none cursor-pointer">{{ _('delete') }}</button>
                     </form>
                 </td>
@@ -131,8 +131,8 @@
                 <td class="px-6 py-3 font-semibold text-green-600">+{{ p.amount }} {{ _('currency_nis') }}</td>
                 <td class="px-6 py-3 font-mono text-xs text-gray-700">{{ p.receipt_number or '—' }}</td>
                 <td class="px-6 py-3 text-right space-x-2 whitespace-nowrap">
-                    <a href="{{ url_for('admin.payment_edit', id=p.id, next=request.path) }}" class="text-blue-600 hover:underline font-medium">{{ _('edit') }}</a>
-                    <form action="{{ url_for('admin.payment_delete', id=p.id, next=request.path) }}" method="post" class="inline" onsubmit="return confirm('{{ _('confirm_delete_payment') }}');">
+                    <a href="{{ url_for('admin.payment_edit', id=p.id) }}" class="text-blue-600 hover:underline font-medium">{{ _('edit') }}</a>
+                    <form action="{{ url_for('admin.payment_delete', id=p.id) }}" method="post" class="inline" onsubmit="return confirm('{{ _('confirm_delete_payment') }}');">
                         <button type="submit" class="text-red-600 hover:underline font-medium bg-transparent border-none cursor-pointer">{{ _('delete') }}</button>
                     </form>
                 </td>

@@ -50,8 +50,8 @@
                     {% endif %}
                 </td>
                 <td class="px-6 py-4 text-right space-x-2 whitespace-nowrap">
-                    <a href="{{ url_for('admin.payment_edit', id=p.id, next=request.path) }}" class="text-blue-600 hover:underline font-medium">{{ _('edit') }}</a>
-                    <form action="{{ url_for('admin.payment_delete', id=p.id, next=request.path) }}" method="post" class="inline" onsubmit="return confirm({{ _('confirm_delete_payment')|tojson }});">
+                    <a href="{{ url_for('admin.payment_edit', id=p.id) }}" class="text-blue-600 hover:underline font-medium">{{ _('edit') }}</a>
+                    <form action="{{ url_for('admin.payment_delete', id=p.id) }}" method="post" class="inline" onsubmit="return confirm({{ _('confirm_delete_payment')|tojson }});">
                         <button type="submit" class="text-red-600 hover:underline font-medium bg-transparent border-none cursor-pointer">{{ _('delete') }}</button>
                     </form>
                 </td>
@@ -85,7 +85,7 @@
         filter.appendChild(o);
     });
 
-    filter.addEventListener('change', function () {
+    function applyFilter() {
         var cat = filter.value, sum = 0;
         rows.forEach(function (r) {
             var show = cat === '' || r.dataset.category === cat;
@@ -98,7 +98,8 @@
             totalEl.textContent = template.replace('{}', sum.toFixed(2) + ' ' + currency);
             totalEl.classList.remove('hidden');
         }
-    });
+    }
+    filter.addEventListener('change', function () { applyFilter(); saveState(); });
     // Сортировка по колонкам на клиенте (по умолчанию: дата, новые сверху)
     var tbody = document.getElementById('payments-body');
     var buttons = document.querySelectorAll('.sort-btn');
@@ -131,8 +132,20 @@
             state.dir = (state.key === k && state.dir === 'asc') ? 'desc' : 'asc';
             state.key = k;
             applySort();
+            saveState();
         });
     });
+
+    // Состояние фильтра и сортировки хранится в #hash, чтобы сохраняться после отправки форм
+    function saveState() {
+        var p = new URLSearchParams();
+        if (filter.value) p.set('cat', filter.value);
+        p.set('sort', state.key); p.set('dir', state.dir);
+        history.replaceState(null, '', location.pathname + location.search + '#' + p.toString());
+    }
+    var saved = new URLSearchParams(location.hash.slice(1));
+    if (saved.get('cat') && names.indexOf(saved.get('cat')) !== -1) { filter.value = saved.get('cat'); applyFilter(); }
+    if (getters[saved.get('sort')]) { state.key = saved.get('sort'); state.dir = saved.get('dir') === 'asc' ? 'asc' : 'desc'; }
     applySort();
 })();
 </script>

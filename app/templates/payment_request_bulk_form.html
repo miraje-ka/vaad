@@ -31,7 +31,7 @@
         </div>
 
         <div class="flex items-center justify-between pt-4">
-            <a href="{{ url_for('admin.payment_requests_list') }}" class="text-sm text-gray-600 hover:underline">{{ _('back') }}</a>
+            <a href="{{ request.args.get('next') or url_for('admin.payment_requests_list') }}" class="text-sm text-gray-600 hover:underline">{{ _('back') }}</a>
             <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-blue-700 transition">{{ _('create_requests_for_all') }}</button>
         </div>
     </form>

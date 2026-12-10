@@ -169,9 +169,26 @@
         document.getElementById('sum-missing').textContent = money(missing);
     }
 
-    filter.addEventListener('change', render);
-    catFilter.addEventListener('change', render);
-    sortBtn.addEventListener('click', function () { dir = dir === 1 ? -1 : 1; render(); });
+    // Состояние фильтров и сортировки хранится в #hash, чтобы сохраняться после отправки форм
+    function saveState() {
+        var p = new URLSearchParams();
+        if (filter.value) p.set('apt', filter.value);
+        if (catFilter.value) p.set('cat', catFilter.value);
+        if (dir) p.set('dir', dir);
+        history.replaceState(null, '', location.pathname + location.search + (p.toString() ? '#' + p.toString() : ''));
+    }
+    function update() { render(); saveState(); }
+    filter.addEventListener('change', update);
+    catFilter.addEventListener('change', update);
+    sortBtn.addEventListener('click', function () { dir = dir === 1 ? -1 : 1; update(); });
+
+    var saved = new URLSearchParams(location.hash.slice(1));
+    if (saved.get('apt')) filter.value = saved.get('apt');
+    if (saved.get('cat')) catFilter.value = saved.get('cat');
+    if (saved.get('dir') === '1' || saved.get('dir') === '-1') dir = parseInt(saved.get('dir'), 10);
+    if (filter.value !== (saved.get('apt') || '')) filter.value = '';
+    if (catFilter.value !== (saved.get('cat') || '')) catFilter.value = '';
+    render();
 })();
 </script>
 {% endblock %}

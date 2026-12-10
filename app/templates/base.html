@@ -66,6 +66,33 @@
         &copy; 2026 {{ _('app_name') }}. {{ _('footer_powered_by') }}
     </footer>
 
+    <script>
+    // После отправки формы возвращаемся на страницу, откуда пришли
+    // (включая параметры сортировки в адресе и фильтры/сортировку в #hash).
+    (function () {
+        var FORM_PAGE = /\/(new|edit|pay|bulk)(\/|$)/;
+        function here() { return location.pathname + location.search + location.hash; }
+        document.addEventListener('click', function (e) {
+            var a = e.target.closest && e.target.closest('a[href]');
+            if (!a || a.origin !== location.origin || !FORM_PAGE.test(a.pathname)) return;
+            var u = new URL(a.href);
+            if (u.searchParams.has('next')) return;
+            u.searchParams.set('next', here());
+            a.href = u.pathname + u.search + u.hash;
+        }, true);
+        document.addEventListener('submit', function (e) {
+            var f = e.target;
+            if ((f.method || '').toLowerCase() !== 'post') return;
+            var u = new URL(f.action, location.href);
+            if (u.origin !== location.origin || u.pathname.indexOf('/admin') !== 0) return;
+            if (u.searchParams.has('next') || f.querySelector('input[name="next"]')) return;
+            var inp = document.createElement('input');
+            inp.type = 'hidden'; inp.name = 'next';
+            inp.value = new URLSearchParams(location.search).get('next') || here();
+            f.appendChild(inp);
+        }, true);
+    })();
+    </script>
     <!-- Flowbite JS -->
     <script src="https://cdn.jsdelivr.net/npm/flowbite@3.1.2/dist/flowbite.min.js"></script>
 </body>

@@ -124,15 +124,15 @@ def user_create():
         
         if not email:
             flash(_('email_required'))
-            return redirect(url_for('admin.user_create'))
+            return redirect(url_for('admin.user_create', next=request.values.get('next')))
             
         if User.query.filter_by(username=username).first():
             flash(_('user_exists'))
-            return redirect(url_for('admin.user_create'))
+            return redirect(url_for('admin.user_create', next=request.values.get('next')))
             
         if User.query.filter_by(email=email).first():
             flash(_('email_exists'))
-            return redirect(url_for('admin.user_create'))
+            return redirect(url_for('admin.user_create', next=request.values.get('next')))
         
         hashed_pw = generate_password_hash(password) if password else None
         new_user = User(username=username, email=email, password_hash=hashed_pw, is_admin=is_admin,
@@ -140,7 +140,7 @@ def user_create():
         db.session.add(new_user)
         db.session.commit()
         flash(_('user_created'))
-        return redirect(url_for('admin.users_list'))
+        return redirect(_next_url('admin.users_list'))
         
     return render_template('admin_user_form.html', user=None)
 
@@ -154,7 +154,7 @@ def user_edit(id):
         
         if not email:
             flash(_('email_required'))
-            return redirect(url_for('admin.user_edit', id=id))
+            return redirect(url_for('admin.user_edit', id=id, next=request.values.get('next')))
             
         user.email = email
         user.phone_number = request.form.get('phone_number')
@@ -166,7 +166,7 @@ def user_edit(id):
             
         db.session.commit()
         flash(_('user_updated'))
-        return redirect(url_for('admin.users_list'))
+        return redirect(_next_url('admin.users_list'))
         
     return render_template('admin_user_form.html', user=user)
 
@@ -175,12 +175,12 @@ def user_delete(id):
     user = User.query.get_or_404(id)
     if user.id == current_user.id:
         flash(_('cannot_delete_self'))
-        return redirect(url_for('admin.users_list'))
+        return redirect(_next_url('admin.users_list'))
         
     db.session.delete(user)
     db.session.commit()
     flash(_('user_deleted'))
-    return redirect(url_for('admin.users_list'))
+    return redirect(_next_url('admin.users_list'))
 
 # --- Квартиры ---
 @admin_bp.route('/apartments')
@@ -233,7 +233,7 @@ def apartment_create():
         db.session.add(apt)
         db.session.commit()
         flash(_('apartment_added'))
-        return redirect(url_for('admin.apartments_list'))
+        return redirect(_next_url('admin.apartments_list'))
         
     users = User.query.all()
     return render_template('apartment_form.html', apartment=None, users=users)
@@ -257,7 +257,7 @@ def apartment_edit(id):
 
         db.session.commit()
         flash(_('apartment_updated'))
-        return redirect(url_for('admin.apartments_list'))
+        return redirect(_next_url('admin.apartments_list'))
         
     users = User.query.all()
     return render_template('apartment_form.html', apartment=apt, users=users)
@@ -268,7 +268,7 @@ def apartment_delete(id):
     db.session.delete(apt)
     db.session.commit()
     flash(_('apartment_deleted'))
-    return redirect(url_for('admin.apartments_list'))
+    return redirect(_next_url('admin.apartments_list'))
 
 # --- УПРАВЛЕНИЕ ПЛАТЕЖНЫМИ ЗАПРОСАМИ ---
 
@@ -317,7 +317,7 @@ def payment_request_create():
 
         db.session.commit()
         flash(_('payment_request_created'))
-        return redirect(url_for('admin.payment_requests_list'))
+        return redirect(_next_url('admin.payment_requests_list'))
         
     apartments = Apartment.query.order_by(Apartment.number.asc()).all()
     categories = PaymentCategory.query.all()
@@ -336,13 +336,13 @@ def payment_request_bulk_create():
             deadline = datetime.strptime(request.form.get('deadline'), '%Y-%m-%d').date()
         except (ValueError, TypeError):
             flash(_('invalid_amount'), "error")
-            return redirect(url_for('admin.payment_request_bulk_create'))
+            return redirect(url_for('admin.payment_request_bulk_create', next=request.values.get('next')))
         if amount <= 0:
             flash(_('amount_must_be_positive'), "error")
-            return redirect(url_for('admin.payment_request_bulk_create'))
+            return redirect(url_for('admin.payment_request_bulk_create', next=request.values.get('next')))
         if not apartments:
             flash(_('no_apartments_for_bulk'), "error")
-            return redirect(url_for('admin.payment_request_bulk_create'))
+            return redirect(url_for('admin.payment_request_bulk_create', next=request.values.get('next')))
 
         PaymentCategory.query.get_or_404(category_id)
         for apt in apartments:
@@ -350,7 +350,7 @@ def payment_request_bulk_create():
                                           amount=amount, deadline=deadline))
         db.session.commit()
         flash(_('bulk_requests_created').format(len(apartments)), "success")
-        return redirect(url_for('admin.payment_requests_list'))
+        return redirect(_next_url('admin.payment_requests_list'))
 
     return render_template('payment_request_bulk_form.html', categories=categories, apartments_count=len(apartments))
 
@@ -362,10 +362,10 @@ def payment_request_edit(id):
             amount = float(request.form.get('amount', 0))
         except (ValueError, TypeError):
             flash(_('invalid_amount'), "error")
-            return redirect(url_for('admin.payment_request_edit', id=id, next=request.args.get('next')))
+            return redirect(url_for('admin.payment_request_edit', id=id, next=request.values.get('next')))
         if amount <= 0:
             flash(_('amount_must_be_positive'), "error")
-            return redirect(url_for('admin.payment_request_edit', id=id, next=request.args.get('next')))
+            return redirect(url_for('admin.payment_request_edit', id=id, next=request.values.get('next')))
 
         deadline_str = request.form.get('deadline')
         req.apartment_id = request.form.get('apartment_id', type=int)
@@ -413,11 +413,11 @@ def payment_pay(id):
             payment_date = datetime.strptime(date_str, '%Y-%m-%d').date() if date_str else datetime.today().date()
         except (ValueError, TypeError):
             flash(_('invalid_amount'), "error")
-            return redirect(url_for('admin.payment_pay', id=id, next=request.args.get('next')))
+            return redirect(url_for('admin.payment_pay', id=id, next=request.values.get('next')))
 
         if paid_amount <= 0:
             flash(_('amount_must_be_positive'), "error")
-            return redirect(url_for('admin.payment_pay', id=id, next=request.args.get('next')))
+            return redirect(url_for('admin.payment_pay', id=id, next=request.values.get('next')))
 
         # Часть платежа в пределах остатка идёт на этот запрос, излишек — в свободный баланс квартиры
         remaining = max(round(req.amount - req.amount_paid, 2), 0.0)
@@ -477,10 +477,10 @@ def payment_edit(id):
             payment_date = datetime.strptime(date_str, '%Y-%m-%d').date() if date_str else payment.date
         except (ValueError, TypeError):
             flash(_('invalid_amount'), "error")
-            return redirect(url_for('admin.payment_edit', id=id, next=request.args.get('next')))
+            return redirect(url_for('admin.payment_edit', id=id, next=request.values.get('next')))
         if amount <= 0:
             flash(_('amount_must_be_positive'), "error")
-            return redirect(url_for('admin.payment_edit', id=id, next=request.args.get('next')))
+            return redirect(url_for('admin.payment_edit', id=id, next=request.values.get('next')))
 
         payment.amount = amount
         payment.date = payment_date
@@ -524,7 +524,7 @@ def payment_categories():
                 db.session.add(new_cat)
                 db.session.commit()
                 flash(_('category_added'), "success")
-        return redirect(url_for('admin.payment_categories'))
+        return redirect(_next_url('admin.payment_categories'))
         
     categories = PaymentCategory.query.all()
     return render_template('admin_payment_categories.html', categories=categories)
@@ -536,7 +536,7 @@ def payment_category_delete(id):
     db.session.delete(cat)
     db.session.commit()
     flash(_('category_deleted'), "success")
-    return redirect(url_for('admin.payment_categories'))
+    return redirect(_next_url('admin.payment_categories'))
 
 
 @admin_bp.route('/payments/generate-receipt/<int:id>')
@@ -569,4 +569,4 @@ def generate_receipt(id):
 
     except Exception as e:
         flash(_('receipt_error').format(str(e)), "error")
-        return redirect(url_for('admin.payments_list'))
+        return redirect(_next_url('admin.payments_list'))
