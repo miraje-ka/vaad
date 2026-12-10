@@ -9,6 +9,10 @@ from pyhanko.pdf_utils.incremental_writer import IncrementalPdfFileWriter
 from pyhanko.sign import fields, signers
 from app.translations import _hebrew
 
+def receipt_file_name(receipt_num, apartment_number, payment_date):
+    """Signed_Kabala_<номер квитанции>_<квартира>_<ГГГГ_ММ_ДД>.pdf"""
+    return f"Signed_Kabala_{receipt_num}_{apartment_number}_{payment_date.strftime('%Y_%m_%d')}.pdf"
+
 def generate_receipt_for_payment(payment, group=None, receipt_num=None):
     """
     Генерирует подписанный PDF-квитанцию для конкретного объекта Payment
@@ -54,7 +58,7 @@ def generate_receipt_for_payment(payment, group=None, receipt_num=None):
     
     period = payment.category.name if payment.category else _hebrew('receipt_default_period')
     method = _hebrew('receipt_payment_method')
-    receipt_num = receipt_num or payment.receipt_number or f"REC-{payment.id}"
+    receipt_num = receipt_num or payment.receipt_number or str(payment.id).zfill(6)
 
     # Разбивка по категориям для платежа из нескольких частей
     breakdown = []
@@ -69,7 +73,7 @@ def generate_receipt_for_payment(payment, group=None, receipt_num=None):
                     [(n, v) for n, v in sums.items() if n == free_name]
 
     temp_file_name = os.path.join(OUTPUT_DIR, f"temp_Kabala_{msd}.pdf")
-    final_file_name = os.path.join(OUTPUT_DIR, f"Kabala_{receipt_num}_{appt}.pdf")
+    final_file_name = os.path.join(OUTPUT_DIR, receipt_file_name(receipt_num, appt, payment.date))
 
     # --- Генерация PDF через ReportLab ---
     c = canvas.Canvas(temp_file_name, pagesize=A5)

@@ -5,7 +5,7 @@ from werkzeug.security import generate_password_hash
 from datetime import datetime
 from app import db
 from app.models import User, Apartment, Payment, PaymentRequest, PaymentCategory
-from app.utils.receipt_generator import generate_receipt_for_payment
+from app.utils.receipt_generator import generate_receipt_for_payment, receipt_file_name
 from app.translations import _
 import os
 
@@ -17,6 +17,13 @@ def _next_url(default_endpoint):
     if nxt.startswith('/') and not nxt.startswith('//'):
         return nxt
     return url_for(default_endpoint)
+
+def _next_receipt_number():
+    """Следующий номер квитанции: максимальный шестизначный номер + 1 (None, если номеров ещё нет)."""
+    nums = [int(n) for (n,) in db.session.query(Payment.receipt_number)
+            .filter(Payment.receipt_number.isnot(None)).distinct()
+            if n.strip().isdigit() and len(n.strip()) == 6]
+    return str(max(nums) + 1).zfill(6) if nums else None
 
 def _link_group(*payments):
     """Объединить части одного платежа в группу (общая квитанция)."""
@@ -443,11 +450,7 @@ def payment_pay(id):
             flash(_('payment_registered').format(paid_amount), "success")
         return redirect(_next_url('admin.payments_list'))
 
-    # Следующий номер квитанции: максимальный шестизначный номер + 1
-    nums = [int(n) for (n,) in db.session.query(Payment.receipt_number)
-            .filter(Payment.receipt_number.isnot(None)).distinct()
-            if n.strip().isdigit() and len(n.strip()) == 6]
-    next_receipt = str(max(nums) + 1).zfill(6) if nums else ''
+    next_receipt = _next_receipt_number() or ''
     return render_template('payment_pay_form.html', req=req, remaining_amount=remaining_amount,
                            today=datetime.today().date(), next_receipt=next_receipt)
 
@@ -558,9 +561,9 @@ def generate_receipt(id):
         else:
             group = [payment]
 
-        receipt_num = next((p.receipt_number for p in group if p.receipt_number), None) or f"REC-{group[0].id}"
+        receipt_num = next((p.receipt_number for p in group if p.receipt_number), None) or _next_receipt_number() or '000001'
         appt = str(payment.apartment.number) if payment.apartment else "—"
-        existing = os.path.join(OUTPUT_DIR, f"Kabala_{receipt_num}_{appt}.pdf")
+        existing = os.path.join(OUTPUT_DIR, receipt_file_name(receipt_num, appt, payment.date))
         if all(p.receipt_number == receipt_num for p in group) and os.path.exists(existing):
             return send_file(existing, as_attachment=True)
 
