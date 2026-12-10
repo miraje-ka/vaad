@@ -24,7 +24,8 @@
                 <th class="px-6 py-3"><button type="button" class="sort-btn inline-flex items-center gap-1 uppercase hover:text-blue-600" data-key="cat">{{ _('request_purpose') }}<span class="sort-ind"></span></button></th>
                 <th class="px-6 py-3"><button type="button" class="sort-btn inline-flex items-center gap-1 uppercase hover:text-blue-600" data-key="amount">{{ _('payment_amount') }}<span class="sort-ind"></span></button></th>
                 <th class="px-6 py-3"><button type="button" class="sort-btn inline-flex items-center gap-1 uppercase hover:text-blue-600" data-key="receipt">{{ _('receipt_number') }}<span class="sort-ind"></span></button></th>
-                <th class="px-6 py-3 text-right">{{ _('receipt') }}</th> <!-- Новая колонка -->
+                <th class="px-6 py-3 text-right">{{ _('receipt') }}</th>
+                <th class="px-6 py-3 text-right"></th>
             </tr>
         </thead>
         <tbody id="payments-body">
@@ -48,10 +49,16 @@
                         </a>
                     {% endif %}
                 </td>
+                <td class="px-6 py-4 text-right space-x-2 whitespace-nowrap">
+                    <a href="{{ url_for('admin.payment_edit', id=p.id, next=request.path) }}" class="text-blue-600 hover:underline font-medium">{{ _('edit') }}</a>
+                    <form action="{{ url_for('admin.payment_delete', id=p.id, next=request.path) }}" method="post" class="inline" onsubmit="return confirm({{ _('confirm_delete_payment')|tojson }});">
+                        <button type="submit" class="text-red-600 hover:underline font-medium bg-transparent border-none cursor-pointer">{{ _('delete') }}</button>
+                    </form>
+                </td>
             </tr>
             {% else %}
             <tr>
-                <td colspan="6" class="px-6 py-4 text-center text-gray-400">{{ _('no_payments_yet') }}</td>
+                <td colspan="7" class="px-6 py-4 text-center text-gray-400">{{ _('no_payments_yet') }}</td>
             </tr>
             {% endfor %}
         </tbody>
