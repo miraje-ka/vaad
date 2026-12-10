@@ -1,5 +1,12 @@
 {% extends "base.html" %}
-{% block title %}{{ _('payment_registration') }}{% endblock %}
+{% block title %}{{ _('payment_registration') }}<script>
+document.getElementById('fetch-receipt').addEventListener('click', function () {
+    var input = document.getElementById('receipt-input');
+    input.value = {{ next_receipt|tojson }};
+    input.focus();
+});
+</script>
+{% endblock %}
 
 {% block content %}
 <div class="max-w-md mx-auto bg-white p-8 rounded-xl shadow-sm border border-gray-200 mt-6">
@@ -32,7 +39,10 @@
 
         <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">{{ _('receipt_number') }} <span class="text-xs text-gray-400">({{ _('optional') }})</span></label>
-            <input type="text" name="receipt_number" placeholder="{{ _('receipt_number_example') }}" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+            <div class="flex gap-2">
+                <input type="text" id="receipt-input" name="receipt_number" placeholder="{{ _('receipt_number_example') }}" class="flex-1 min-w-0 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                <button type="button" id="fetch-receipt" {% if not next_receipt %}disabled title="{{ _('no_previous_receipt') }}"{% endif %} class="px-3 py-2 text-sm bg-gray-100 border border-gray-300 rounded-lg hover:bg-gray-200 whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed">{{ _('fetch_next_receipt') }}</button>
+            </div>
         </div>
 
         <div class="flex items-center justify-between pt-4">
@@ -41,4 +51,11 @@
         </div>
     </form>
 </div>
+<script>
+document.getElementById('fetch-receipt').addEventListener('click', function () {
+    var input = document.getElementById('receipt-input');
+    input.value = {{ next_receipt|tojson }};
+    input.focus();
+});
+</script>
 {% endblock %}

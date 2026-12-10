@@ -443,8 +443,13 @@ def payment_pay(id):
             flash(_('payment_registered').format(paid_amount), "success")
         return redirect(_next_url('admin.payments_list'))
 
+    # Следующий номер квитанции: максимальный шестизначный номер + 1
+    nums = [int(n) for (n,) in db.session.query(Payment.receipt_number)
+            .filter(Payment.receipt_number.isnot(None)).distinct()
+            if n.strip().isdigit() and len(n.strip()) == 6]
+    next_receipt = str(max(nums) + 1).zfill(6) if nums else ''
     return render_template('payment_pay_form.html', req=req, remaining_amount=remaining_amount,
-                           today=datetime.today().date())
+                           today=datetime.today().date(), next_receipt=next_receipt)
 
 @admin_bp.route('/payment-requests/<int:id>/apply-balance', methods=['POST'])
 @login_required
