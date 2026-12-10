@@ -282,8 +282,10 @@ def payment_requests_list():
 @admin_bp.route('/payments')
 def payments_list():
     # Вытягиваем все реальные платежи, сортируем по дате (сначала свежие)
-    payments = Payment.query.order_by(Payment.date.desc()).all()
-    return render_template('admin_payments.html', payments=payments)
+    direction = 'asc' if request.args.get('dir') == 'asc' else 'desc'
+    order = Payment.date.asc() if direction == 'asc' else Payment.date.desc()
+    payments = Payment.query.order_by(order, Payment.id.asc() if direction == 'asc' else Payment.id.desc()).all()
+    return render_template('admin_payments.html', payments=payments, sort='date', dir=direction)
 
 @admin_bp.route('/payments/new', methods=['GET', 'POST'])
 def payment_request_create():
